@@ -1,4 +1,13 @@
 {
+  "name": "webclause-root",
+  "version": "1.0.0",
+  "description": "WebClause full-stack app with Next.js and Express",
+  "scripts": {
+  "dev": "next dev",
+  "build": "next build",
+  "start": "node server.js",
+  "postinstall": "npm run build"
+},
   "dependencies": {
     "@heroicons/react": "^2.2.0"
   }
