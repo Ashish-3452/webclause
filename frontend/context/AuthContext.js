@@ -50,4 +50,11 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  // अगर प्रोवाइडर नहीं मिला (सर्वर-साइड रेंडरिंग के दौरान), तो डिफ़ॉल्ट वैल्यू दें
+  if (context === undefined) {
+    return { user: null, loading: false, login: () => {}, register: () => {}, logout: () => {} };
+  }
+  return context;
+};
