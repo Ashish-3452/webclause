@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import SignatureCanvas from 'react-signature-canvas';
 import Link from 'next/link';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
-export default function AgreementDetail() {
+function AgreementContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get('id');
   const router = useRouter();
@@ -18,7 +18,6 @@ export default function AgreementDetail() {
 
   useEffect(() => {
     if (!id) return;
-
     const fetchAgreement = async () => {
       try {
         const token = localStorage.getItem('token');
@@ -34,7 +33,6 @@ export default function AgreementDetail() {
         setLoading(false);
       }
     };
-
     fetchAgreement();
   }, [id]);
 
@@ -63,7 +61,6 @@ export default function AgreementDetail() {
   if (loading) {
     return <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">Loading...</div>;
   }
-
   if (!agreement) {
     return (
       <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center justify-center">
@@ -82,7 +79,6 @@ export default function AgreementDetail() {
           <p className="mb-4"><strong>Payment Terms:</strong> {agreement.paymentTerms}</p>
           <p><strong>Status:</strong> <span className="capitalize">{agreement.status}</span></p>
         </div>
-
         {agreement.status === 'sent' && !signed && (
           <div className="bg-gray-800 p-6 rounded-lg mb-8">
             <h2 className="text-xl font-bold mb-4">Sign Agreement</h2>
@@ -95,15 +91,21 @@ export default function AgreementDetail() {
             <button onClick={handleSign} className="bg-green-600 px-6 py-2 rounded mt-2">Sign & Accept</button>
           </div>
         )}
-
         {agreement.status === 'signed' && (
           <div className="bg-green-800 p-4 rounded mb-8">
             This agreement has been signed on {new Date(agreement.signedAt).toLocaleDateString()}.
           </div>
         )}
-
         <Link href="/dashboard" className="text-blue-400 hover:underline">← Back to Dashboard</Link>
       </div>
     </div>
+  );
+}
+
+export default function AgreementDetail() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">Loading...</div>}>
+      <AgreementContent />
+    </Suspense>
   );
 }
