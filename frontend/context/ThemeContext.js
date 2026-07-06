@@ -2,12 +2,15 @@
 
 import { createContext, useContext, useState, useEffect } from 'react';
 
-const ThemeContext = createContext();
+// 👇 डिफ़ॉल्ट वैल्यू जोड़ें
+const ThemeContext = createContext({
+  dark: false,
+  toggleTheme: () => {},
+});
 
 export function ThemeProvider({ children }) {
   const [dark, setDark] = useState(false);
 
-  // पहली बार लोड होने पर localStorage या system preference से थीम सेट करें
   useEffect(() => {
     const saved = localStorage.getItem('theme');
     if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
@@ -16,7 +19,6 @@ export function ThemeProvider({ children }) {
     }
   }, []);
 
-  // थीम बदलने का फ़ंक्शन
   const toggleTheme = () => {
     const newDark = !dark;
     setDark(newDark);
