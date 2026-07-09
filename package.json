@@ -5,12 +5,9 @@
   "scripts": {
     "install": "cd frontend && npm install",
     "build": "cd frontend && npm run build",
-    "start": "cd frontend && npm start"
+    "start": "node frontend/server.js"
   },
   "dependencies": {
-    "@heroicons/react": "^2.2.0",
-    "next": "^14.0.0",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0"
+    "@heroicons/react": "^2.2.0"
   }
 }

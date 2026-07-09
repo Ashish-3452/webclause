@@ -26,3 +26,8 @@ app.get('/', (req, res) => res.send('WebClause API running'));
 
 const PORT = process.env.PORT || 5000;
 module.exports = app;
+// अगर यह फाइल स्टैंडअलोन चलाई जाए, तभी लिसन करें
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+}
