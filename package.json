@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "description": "WebClause full-stack app with Next.js and Express",
   "scripts": {
-    "install": "cd frontend && npm install",
+    "install": "cd frontend && npm install && cd backend && npm install",
     "build": "cd frontend && npm run build",
-    "start": "node frontend/server.js"
+    "start": "cd frontend && npm start"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0"
