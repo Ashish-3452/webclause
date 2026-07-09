@@ -2,9 +2,12 @@ const { createServer } = require('http');
 const { parse } = require('url');
 const next = require('next');
 
+// ✅ यह लाइन जोड़ें – कार्यशील डायरेक्टरी frontend/ पर सेट करें
+process.chdir(__dirname);
+
+console.log('Current working directory:', process.cwd());
 console.log('1. server.js started');
 
-// Express API को लोड करने का प्रयास करें
 let expressApp;
 try {
   expressApp = require('./backend/index');
