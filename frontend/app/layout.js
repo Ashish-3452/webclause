@@ -42,11 +42,16 @@ export const metadata = {
 };
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col"><Providers>{children}</Providers></body>
+    <html lang="en">
+      <head>
+        {/* फ़ेविकॉन के लिए सीधे link टैग */}
+        <link rel="icon" href="/web-app-manifest-192x192.png" sizes="192x192" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/web-app-manifest-192x192.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/web-app-manifest-512x512.png" />
+      </head>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
