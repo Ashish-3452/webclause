@@ -19,15 +19,25 @@ export const metadata = {
   },
   description: 'WebClause is a professional web development agency offering custom web design, development, SEO, and e-commerce solutions. Get your dream website today.',
   keywords: ['web development', 'web design', 'SEO', 'e-commerce', 'Next.js', 'React'],
+  icons: {
+    icon: '/logo.png',
+  },
   openGraph: {
     title: 'WebClause - Professional Web Development Agency',
     description: 'Custom web solutions for your business',
-    url: 'https://webclause.vercel.app',
+    url: 'https://webclause.com/',   // 👈 अपना असली डोमेन डालें
     siteName: 'WebClause',
     type: 'website',
+    images: [
+      {
+        url: '/siteicon.png',
+        width: 512,
+        height: 512,
+        alt: 'WebClause Logo',
+      },
+    ],
   },
 };
-
 export default function RootLayout({ children }) {
   return (
     <html

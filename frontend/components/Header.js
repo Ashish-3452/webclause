@@ -10,9 +10,12 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 bg-white/90 dark:bg-gray-900/90 text-gray-900 dark:text-white shadow-lg backdrop-blur-sm">
       <div className="max-w-7xl mx-auto flex items-center justify-between p-4">
-        <Link href="/" className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-          WebClause
-        </Link>
+        <Link href="/" className="flex items-center gap-2">
+  <img src="/logo.png" alt="WebClause Logo" className="h-8 w-auto" />
+  <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+    WebClause
+  </span>
+</Link>
         <nav className="hidden md:flex gap-6">
           <Link href="/services" className="hover:text-blue-600 dark:hover:text-blue-400">Services</Link>
           <Link href="/portfolio" className="hover:text-blue-600 dark:hover:text-blue-400">Portfolio</Link>
