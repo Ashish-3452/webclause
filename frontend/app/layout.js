@@ -19,11 +19,6 @@ export const metadata = {
   },
   description: 'WebClause is a professional web development agency offering custom web design, development, SEO, and e-commerce solutions. Get your dream website today.',
   keywords: ['web development', 'web design', 'SEO', 'e-commerce', 'Next.js', 'React'],
-  icons: {
-    icon: '/logo.png',
-    shortcut: '/logo.png',
-    apple: '/logo.png',
-  },
   openGraph: {
     title: 'WebClause - Professional Web Development Agency',
     description: 'Custom web solutions for your business',
@@ -32,7 +27,7 @@ export const metadata = {
     type: 'website',
     images: [
       {
-        url: 'https://webclause.com/logo.png',   // ✅ सही इमेज URL
+        url: 'https://webclause.com/logo.png',
         width: 512,
         height: 512,
         alt: 'WebClause Logo',
@@ -40,14 +35,14 @@ export const metadata = {
     ],
   },
 };
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
-        {/* फ़ेविकॉन के लिए सीधे link टैग */}
-        <link rel="icon" href="/web-app-manifest-192x192.png" sizes="192x192" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/web-app-manifest-192x192.png" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/web-app-manifest-512x512.png" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/logo.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/logo.png" />
       </head>
       <body>
         <Providers>{children}</Providers>
