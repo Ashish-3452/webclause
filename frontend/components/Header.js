@@ -12,9 +12,7 @@ export default function Header() {
       <div className="max-w-7xl mx-auto flex items-center justify-between p-4">
         <Link href="/" className="flex items-center gap-2">
   <img src="/logo.png" alt="WebClause Logo" className="h-8 md:h-12 w-auto"/>
-  {/* <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-    WebClause
-  </span> */}
+  
 </Link>
         <nav className="hidden md:flex gap-6">
           <Link href="/services" className="hover:text-blue-600 dark:hover:text-blue-400">Services</Link>

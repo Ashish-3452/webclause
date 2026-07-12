@@ -21,16 +21,18 @@ export const metadata = {
   keywords: ['web development', 'web design', 'SEO', 'e-commerce', 'Next.js', 'React'],
   icons: {
     icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
   },
   openGraph: {
     title: 'WebClause - Professional Web Development Agency',
     description: 'Custom web solutions for your business',
-    url: 'https://webclause.com/',   // 👈 अपना असली डोमेन डालें
+    url: 'https://webclause.com/',
     siteName: 'WebClause',
     type: 'website',
     images: [
       {
-        url: '/siteicon.png',
+        url: 'https://webclause.com/logo.png',   // ✅ सही इमेज URL
         width: 512,
         height: 512,
         alt: 'WebClause Logo',
