@@ -1,11 +1,25 @@
 export default function FloatingButtons() {
+  const phoneNumber = '917061571706';   // 👈 अपना असली नंबर यहाँ डालें (देश कोड के साथ, बिना +)
+  const whatsappNumber = '917061571706'; // 👈 WhatsApp नंबर (आमतौर पर वही)
+
   return (
     <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-50">
-      <a href="https://wa.me/919876543210" target="_blank" className="bg-green-500 text-white p-3 rounded-full shadow-lg hover:bg-green-600">
-        WhatsApp
+      {/* WhatsApp Button */}
+      <a
+        href={`https://wa.me/${whatsappNumber}?text=Hello%20WebClause%2C%20I%20need%20a%20website!`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="bg-green-500 hover:bg-green-600 text-white p-3 rounded-full shadow-lg transition text-center text-sm font-medium"
+      >
+        💬 WhatsApp
       </a>
-      <a href="tel:+919876543210" className="bg-blue-500 text-white p-3 rounded-full shadow-lg hover:bg-blue-600">
-        Call Now
+
+      {/* Call Now Button */}
+      <a
+        href={`tel:+${phoneNumber}`}
+        className="bg-blue-500 hover:bg-blue-600 text-white p-3 rounded-full shadow-lg transition text-center text-sm font-medium"
+      >
+        📞 Call Now
       </a>
     </div>
   );
