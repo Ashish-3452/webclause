@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import api from '../../../utils/api';
 
 const SECTIONS = ['hero', 'stats', 'services', 'pricing', 'testimonials', 'portfolio'];
 
@@ -18,40 +17,48 @@ export default function AdminCMS() {
   const fetchSection = async () => {
     try {
       setLoading(true);
-      const res = await api.get(`/cms/${section}`);
-      setData(JSON.stringify(res.data.data, null, 2));
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/cms/${section}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setData(JSON.stringify(json.data, null, 2));
+      } else {
+        setData('{\n  \n}');
+      }
     } catch (err) {
-      // सेक्शन नहीं मिला तो खाली JSON दिखाएँ
       setData('{\n  \n}');
     } finally {
       setLoading(false);
     }
   };
-const handleSave = async () => {
-  try {
-    const parsed = JSON.parse(data);
-    const token = localStorage.getItem('token');  // मैन्युअली टोकन लें
 
-    const res = await fetch(`http://localhost:5000/api/cms/${section}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,   // सीधे भेजें
-      },
-      body: JSON.stringify({ data: parsed }),
-    });
+  const handleSave = async () => {
+    try {
+      const parsed = JSON.parse(data);
+      const token = localStorage.getItem('token');
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.message || `HTTP ${res.status}`);
+      const res = await fetch(`/api/cms/${section}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ data: parsed }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `HTTP ${res.status}`);
+      }
+
+      setMessage('Saved successfully!');
+      setTimeout(() => setMessage(''), 3000);
+    } catch (err) {
+      setMessage(`Error: ${err.message}`);
     }
-
-    setMessage('Saved successfully!');
-    setTimeout(() => setMessage(''), 3000);
-  } catch (err) {
-    setMessage(`Error: ${err.message}`);
-  }
-};
+  };
 
   return (
     <div>
@@ -74,7 +81,11 @@ const handleSave = async () => {
         </button>
       </div>
       {message && (
-        <div className="mb-4 px-4 py-2 bg-green-800 text-green-200 rounded">{message}</div>
+        <div className={`mb-4 px-4 py-2 rounded ${
+          message.startsWith('Error') ? 'bg-red-800 text-red-200' : 'bg-green-800 text-green-200'
+        }`}>
+          {message}
+        </div>
       )}
       {loading ? (
         <p className="text-gray-400">Loading...</p>
