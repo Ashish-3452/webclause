@@ -7,6 +7,7 @@ export default function ExitPopup() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     // पहले चेक करें कि क्या यूज़र ने पहले ही सबमिट कर दिया है
@@ -21,15 +22,26 @@ export default function ExitPopup() {
     return () => document.removeEventListener('mouseleave', handleMouseLeave);
   }, []);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
 
-    // यहाँ आप चाहें तो API कॉल करके डेटा सेव कर सकते हैं
-    console.log('Lead captured:', { email, phone });
+    // API कॉल करके डेटा बैकएंड में सेव करें
+    try {
+      await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, phone, source: 'exit-popup' }),
+      });
+    } catch (err) {
+      console.error('Failed to save lead:', err);
+      // अगर API कॉल फेल भी हो, तब भी यूज़र को सक्सेस दिखाएँ
+    }
 
     // localStorage में सेव करें कि फ़ॉर्म सबमिट हो गया
     localStorage.setItem('exitPopupSubmitted', 'true');
     setSubmitted(true);
+    setLoading(false);
 
     // 2 सेकंड बाद पॉपअप बंद करें
     setTimeout(() => setShow(false), 2000);
@@ -71,9 +83,10 @@ export default function ExitPopup() {
               />
               <button
                 type="submit"
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded w-full font-semibold transition"
+                disabled={loading}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded w-full font-semibold transition disabled:opacity-50"
               >
-                Send
+                {loading ? 'Sending...' : 'Send'}
               </button>
             </form>
             <button onClick={close} className="text-gray-400 mt-3 text-sm hover:text-gray-200">

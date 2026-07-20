@@ -1,30 +1,52 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Header from './Header';
 import Footer from './Footer';
 
 export default function PortfolioClient() {
-  const projects = [
-    { title: 'E-commerce Store', image: '/images/project1.jpg', link: '#' },
-    { title: 'Business Website', image: '/images/project2.jpg', link: '#' },
-    { title: 'Portfolio Site', image: '/images/project3.jpg', link: '#' },
-    { title: 'SaaS Dashboard', image: '/images/project4.jpg', link: '#' },
-  ];
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPortfolio = async () => {
+      try {
+        const res = await fetch('/api/cms/portfolio');
+        if (res.ok) {
+          const data = await res.json();
+          setProjects(data.data?.projects || []);
+        }
+      } catch (err) {
+        console.error('Failed to load portfolio:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPortfolio();
+  }, []);
 
   return (
     <>
       <Header />
       <section className="py-16 max-w-7xl mx-auto px-4 text-white">
         <h1 className="text-4xl font-bold text-center mb-12">Our Portfolio</h1>
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {projects.map((p) => (
-            <div key={p.title} className="bg-gray-800 p-4 rounded-lg text-center">
-              <img src={p.image} alt={p.title} className="w-full h-40 object-cover rounded mb-4" />
-              <h3 className="text-xl font-semibold mb-2">{p.title}</h3>
-              <a href={p.link} className="text-blue-400 hover:underline">View Project</a>
-            </div>
-          ))}
-        </div>
+        {loading ? (
+          <div className="text-center text-gray-400">Loading...</div>
+        ) : projects.length === 0 ? (
+          <div className="text-center text-gray-400">No projects yet.</div>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {projects.map((p, i) => (
+              <div key={i} className="bg-gray-800 p-4 rounded-lg text-center">
+                <img src={p.image} alt={p.title} className="w-full h-48 object-cover rounded mb-4" />
+                <h3 className="text-xl font-semibold mb-2">{p.title}</h3>
+                <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+                  View Project
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
       <Footer />
     </>
