@@ -18,7 +18,9 @@ export default function Header() {
           <Link href="/services" className="hover:text-blue-600 dark:hover:text-blue-400">Services</Link>
           <Link href="/portfolio" className="hover:text-blue-600 dark:hover:text-blue-400">Portfolio</Link>
           <Link href="/pricing" className="hover:text-blue-600 dark:hover:text-blue-400">Pricing</Link>
+          <Link href="/blog" className="hover:text-blue-600 dark:hover:text-blue-400">Blogs</Link>
           <Link href="/contact" className="hover:text-blue-600 dark:hover:text-blue-400">Contact</Link>
+          
         </nav>
         <div className="flex items-center gap-4">
           <ThemeToggle />   {/* 👈 नया टॉगल बटन */}
