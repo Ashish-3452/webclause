@@ -3,14 +3,14 @@ const router = express.Router();
 const Lead = require('../models/Lead');
 const nodemailer = require('nodemailer');
 
-// Nodemailer ट्रांसपोर्टर (Gmail SMTP के साथ)
+// Hostinger का SMTP सेटअप (Gmail की जगह)
 const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 587,
-  secure: false, // true for 465, false for other ports
+  host: 'smtp.hostinger.com',
+  port: 465,
+  secure: true, // SSL
   auth: {
-    user: process.env.EMAIL_USER,   // आपकी Gmail ID
-    pass: process.env.EMAIL_PASS,   // आपका Gmail App Password (बिना स्पेस के)
+    user: 'info@webclause.com',     // आपकी होस्टिंगर ईमेल
+    pass: 'WebClausebussinessmail3452@%^&&$1',    // वह पासवर्ड जो आपने info@webclause.com बनाते समय रखा था
   },
 });
 
@@ -26,8 +26,8 @@ router.post('/', async (req, res) => {
 
     // ईमेल भेजें
     const mailOptions = {
-      from: `"WebClause Lead" <${process.env.EMAIL_USER}>`,
-      to: process.env.ADMIN_EMAIL,
+      from: '"WebClause Lead" <info@webclause.com>',
+      to: 'info@webclause.com',
       subject: '🔥 New Lead Captured on WebClause!',
       html: `
         <h2>New Lead Details</h2>
@@ -39,7 +39,7 @@ router.post('/', async (req, res) => {
     };
 
     await transporter.sendMail(mailOptions);
-    console.log('Lead email sent to', process.env.ADMIN_EMAIL);
+    console.log('Lead email sent to info@webclause.com');
 
     res.status(201).json({ message: 'Lead saved and email sent' });
   } catch (err) {
