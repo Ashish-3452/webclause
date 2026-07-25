@@ -2,12 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import Header from '../components/Header';
-import Footer from '../components/Footer';
 import FloatingButtons from '../components/FloatingButtons';
 import ExitPopup from '../components/ExitPopup';
 import Loader from '../components/Loader';
 import Link from 'next/link';
 import Script from 'next/script';
+import dynamic from 'next/dynamic';
+
+const Footer = dynamic(() => import('../components/Footer'), { ssr: false });
+const FloatingButtons = dynamic(() => import('../components/FloatingButtons'), { ssr: false });
+const ExitPopup = dynamic(() => import('../components/ExitPopup'), { ssr: false });
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 

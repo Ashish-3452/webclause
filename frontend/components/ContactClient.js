@@ -47,13 +47,13 @@ export default function ContactClient() {
   return (
     <>
       <Header />
-      <section className="py-16 max-w-2xl mx-auto px-4 text-white">
+      <section className="py-16 max-w-2xl mx-auto px-4 text-white dark:text-gray-200">
         <h1 className="text-4xl font-bold text-center mb-8">Get In Touch</h1>
         {sent ? (
           <div className="text-center">
             <div className="text-green-400 text-6xl mb-4">✓</div>
             <h2 className="text-2xl font-bold mb-2">Thank You!</h2>
-            <p className="text-gray-400 text-lg">We'll get back to you soon.</p>
+            <p className="text-gray-400 dark:text-gray-300 text-lg">We'll get back to you soon.</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -95,7 +95,7 @@ export default function ContactClient() {
             <button
               type="submit"
               disabled={loading}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded text-lg w-full font-semibold transition disabled:opacity-50"
+              className="bg-blue-600 hover:bg-blue-700 text-white dark:text-gray-200 px-8 py-3 rounded text-lg w-full font-semibold transition disabled:opacity-50"
             >
               {loading ? 'Sending...' : 'Send Inquiry'}
             </button>

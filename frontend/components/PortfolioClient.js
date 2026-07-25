@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Header from './Header';
 import Footer from './Footer';
+import Image from 'next/image';
 
 export default function PortfolioClient() {
   const [projects, setProjects] = useState([]);
@@ -37,14 +38,21 @@ export default function PortfolioClient() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {projects.map((p, i) => (
-              <div key={i} className="bg-gray-800 p-4 rounded-lg text-center">
-                <img src={p.image} alt={p.title} className="w-full h-48 object-cover rounded mb-4" />
-                <h3 className="text-xl font-semibold mb-2">{p.title}</h3>
-                <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
-                  View Project
-                </a>
-              </div>
-            ))}
+  <div key={i} className="bg-gray-800 dark:bg-gray-900 p-4 rounded-lg text-center">
+    <div className="relative w-full h-48 mb-4">
+      <Image
+        src={p.image}
+        alt={p.title}
+        fill
+        className="object-cover rounded"
+      />
+    </div>
+    <h3 className="text-xl font-semibold mb-2">{p.title}</h3>
+    <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+      View Project
+    </a>
+  </div>
+))}
           </div>
         )}
       </section>

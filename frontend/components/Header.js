@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggle from './ThemeToggle';
+import Image from 'next/image';
+
 
 export default function Header() {
   const { user, logout } = useAuth();
@@ -11,7 +13,15 @@ export default function Header() {
     <header className="sticky top-0 z-50 bg-white/90 dark:bg-gray-900/90 text-gray-900 dark:text-white shadow-lg backdrop-blur-sm">
       <div className="max-w-7xl mx-auto flex items-center justify-between p-4">
         <Link href="/" className="flex items-center gap-2">
-  <img src="/logo.png" alt="WebClause Logo" className="h-8 md:h-12 w-auto"/>
+  
+  <Image
+    src="/logo.png"
+    alt="WebClause Logo"
+    width={977}      // अपने लोगो की असली चौड़ाई के अनुसार
+    height={255}      // अपने लोगो की असली ऊँचाई के अनुसार
+    priority         // सबसे पहले लोड होने के लिए
+    className="h-auto w-auto"
+  />
   
 </Link>
         <nav className="hidden md:flex gap-6">
