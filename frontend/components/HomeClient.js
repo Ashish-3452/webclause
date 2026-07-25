@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Header from '../components/Header';
-import FloatingButtons from '../components/FloatingButtons';
-import ExitPopup from '../components/ExitPopup';
+
 import Loader from '../components/Loader';
 import Link from 'next/link';
 import Script from 'next/script';
