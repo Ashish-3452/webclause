@@ -17,8 +17,8 @@ export default function Header() {
   <Image
     src="/logo.png"
     alt="WebClause Logo"
-    width={200}      // अपने लोगो की असली चौड़ाई के अनुसार
-    height={52}      // अपने लोगो की असली ऊँचाई के अनुसार
+    width={100}      // अपने लोगो की असली चौड़ाई के अनुसार
+    height={26}      // अपने लोगो की असली ऊँचाई के अनुसार
     priority         // सबसे पहले लोड होने के लिए
     className="h-auto w-auto"
   />
