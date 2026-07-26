@@ -51,15 +51,24 @@ const MapPinIcon = () => (
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 dark:bg-gray-800 text-gray-300 py-16">
-      <div className="max-w-7xl mx-auto px-4">
+    <footer className="relative bg-gradient-to-br from-gray-900 to-gray-950 text-gray-300 pt-20 pb-10 overflow-hidden">
+      {/* बैकग्राउंड डेकोरेशन */}
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-purple-500/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
+
+      <div className="relative max-w-7xl mx-auto px-4">
+        {/* टॉप ग्रेडिएंट लाइन */}
+        <div className="h-[2px] w-20 bg-gradient-to-r from-blue-500 to-purple-500 mb-12 mx-auto"></div>
+
         {/* मुख्य ग्रिड */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           
           {/* कॉलम 1: ब्रांड */}
-          <div className="space-y-4">
-            <Link href="/" className="text-2xl font-bold text-white hover:text-blue-400 transition">
-              WebClause
+          <div className="space-y-5">
+            <Link href="/" className="inline-block">
+              <span className="text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">
+                WebClause
+              </span>
             </Link>
             <p className="text-gray-400 leading-relaxed text-sm">
               Your trusted web development partner. We build modern, scalable, and high-performance digital solutions that grow your business.
@@ -67,19 +76,19 @@ export default function Footer() {
             {/* सोशल मीडिया आइकॉन */}
             <div className="flex space-x-3 pt-2">
               <a href="https://www.facebook.com/share/19DPTTF4nZ/" target="_blank" rel="noopener noreferrer" 
-                className="p-2 bg-gray-800 hover:bg-blue-600 rounded-lg transition-colors text-gray-400 hover:text-white" aria-label="Facebook">
+                className="p-2.5 bg-gray-800 hover:bg-blue-600 rounded-xl transition-all duration-300 text-gray-400 hover:text-white hover:scale-110 hover:shadow-lg hover:shadow-blue-500/20" aria-label="Facebook">
                 <FacebookIcon />
               </a>
               <a href="https://www.instagram.com/web_clause?igsh=NGFudGQycmRwaGF3" target="_blank" rel="noopener noreferrer"
-                className="p-2 bg-gray-800 hover:bg-pink-600 rounded-lg transition-colors text-gray-400 hover:text-white" aria-label="Instagram">
+                className="p-2.5 bg-gray-800 hover:bg-pink-600 rounded-xl transition-all duration-300 text-gray-400 hover:text-white hover:scale-110 hover:shadow-lg hover:shadow-pink-500/20" aria-label="Instagram">
                 <InstagramIcon />
               </a>
               <a href="https://www.linkedin.com/in/ashish-yadav-7280242a4/" target="_blank" rel="noopener noreferrer"
-                className="p-2 bg-gray-800 hover:bg-blue-700 rounded-lg transition-colors text-gray-400 hover:text-white" aria-label="LinkedIn">
+                className="p-2.5 bg-gray-800 hover:bg-blue-700 rounded-xl transition-all duration-300 text-gray-400 hover:text-white hover:scale-110 hover:shadow-lg hover:shadow-blue-700/20" aria-label="LinkedIn">
                 <LinkedinIcon />
               </a>
               <a href="https://x.com/AshishYadav3452" target="_blank" rel="noopener noreferrer"
-                className="p-2 bg-gray-800 hover:bg-blue-400 rounded-lg transition-colors text-gray-400 hover:text-white" aria-label="Twitter">
+                className="p-2.5 bg-gray-800 hover:bg-blue-400 rounded-xl transition-all duration-300 text-gray-400 hover:text-white hover:scale-110 hover:shadow-lg hover:shadow-blue-400/20" aria-label="Twitter">
                 <TwitterIcon />
               </a>
             </div>
@@ -87,41 +96,51 @@ export default function Footer() {
 
           {/* कॉलम 2: क्विक लिंक्स */}
           <div>
-            <h3 className="text-lg font-semibold text-white mb-5">Quick Links</h3>
+            <h3 className="text-lg font-semibold text-white mb-6 relative inline-block">
+              Quick Links
+              <span className="absolute -bottom-1 left-0 w-8 h-[2px] bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></span>
+            </h3>
             <ul className="space-y-3">
-              <li><Link href="/services" className="text-gray-400 hover:text-blue-400 transition text-sm">Services</Link></li>
-              <li><Link href="/portfolio" className="text-gray-400 hover:text-blue-400 transition text-sm">Portfolio</Link></li>
-              <li><Link href="/pricing" className="text-gray-400 hover:text-blue-400 transition text-sm">Pricing</Link></li>
-              <li><Link href="/contact" className="text-gray-400 hover:text-blue-400 transition text-sm">Contact</Link></li>
+              <li><Link href="/services" className="text-gray-400 hover:text-blue-400 transition-colors text-sm flex items-center gap-2 group"><span className="w-0 group-hover:w-2 h-[2px] bg-blue-400 transition-all duration-300"></span>Services</Link></li>
+              <li><Link href="/portfolio" className="text-gray-400 hover:text-blue-400 transition-colors text-sm flex items-center gap-2 group"><span className="w-0 group-hover:w-2 h-[2px] bg-blue-400 transition-all duration-300"></span>Portfolio</Link></li>
+              <li><Link href="/pricing" className="text-gray-400 hover:text-blue-400 transition-colors text-sm flex items-center gap-2 group"><span className="w-0 group-hover:w-2 h-[2px] bg-blue-400 transition-all duration-300"></span>Pricing</Link></li>
+              <li><Link href="/blog" className="text-gray-400 hover:text-blue-400 transition-colors text-sm flex items-center gap-2 group"><span className="w-0 group-hover:w-2 h-[2px] bg-blue-400 transition-all duration-300"></span>Blog</Link></li>
+              <li><Link href="/contact" className="text-gray-400 hover:text-blue-400 transition-colors text-sm flex items-center gap-2 group"><span className="w-0 group-hover:w-2 h-[2px] bg-blue-400 transition-all duration-300"></span>Contact</Link></li>
             </ul>
           </div>
 
           {/* कॉलम 3: सर्विसेज़ */}
           <div>
-            <h3 className="text-lg font-semibold text-white mb-5">Our Services</h3>
+            <h3 className="text-lg font-semibold text-white mb-6 relative inline-block">
+              Our Services
+              <span className="absolute -bottom-1 left-0 w-8 h-[2px] bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></span>
+            </h3>
             <ul className="space-y-3 text-sm text-gray-400">
-              <li>Web Design</li>
-              <li>Web Development</li>
-              <li>App Development</li>
-              <li>SEO Optimization</li>
-              <li>E-Commerce Solutions</li>
+              <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>Web Design</li>
+              <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>Web Development</li>
+              <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-pink-500"></span>App Development</li>
+              <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>SEO Optimization</li>
+              <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-yellow-500"></span>E-Commerce Solutions</li>
             </ul>
           </div>
 
           {/* कॉलम 4: कॉन्टैक्ट */}
           <div>
-            <h3 className="text-lg font-semibold text-white mb-5">Contact Us</h3>
-            <ul className="space-y-3">
-              <li className="flex items-center gap-3 text-gray-400 text-sm">
-                <span className="text-blue-400"><MailIcon /></span>
-                <a href="mailto:info@webclause.com" className="hover:text-blue-400 transition">info@webclause.com</a>
+            <h3 className="text-lg font-semibold text-white mb-6 relative inline-block">
+              Contact Us
+              <span className="absolute -bottom-1 left-0 w-8 h-[2px] bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></span>
+            </h3>
+            <ul className="space-y-4">
+              <li className="flex items-center gap-3 text-gray-400 text-sm group">
+                <span className="p-2 bg-gray-800 rounded-lg text-blue-400 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300"><MailIcon /></span>
+                <a href="mailto:info@webclause.com" className="hover:text-blue-400 transition-colors">info@webclause.com</a>
               </li>
-              <li className="flex items-center gap-3 text-gray-400 text-sm">
-                <span className="text-blue-400"><PhoneIcon /></span>
-                <a href="tel:+917061571706" className="hover:text-blue-400 transition">+91 70615 71706</a>
+              <li className="flex items-center gap-3 text-gray-400 text-sm group">
+                <span className="p-2 bg-gray-800 rounded-lg text-blue-400 group-hover:bg-green-500 group-hover:text-white transition-all duration-300"><PhoneIcon /></span>
+                <a href="tel:+917061571706" className="hover:text-blue-400 transition-colors">+91 70615 71706</a>
               </li>
-              <li className="flex items-start gap-3 text-gray-400 text-sm">
-                <span className="text-blue-400 mt-0.5"><MapPinIcon /></span>
+              <li className="flex items-start gap-3 text-gray-400 text-sm group">
+                <span className="p-2 bg-gray-800 rounded-lg text-blue-400 group-hover:bg-red-500 group-hover:text-white transition-all duration-300 mt-0.5"><MapPinIcon /></span>
                 <span>Daltonganj, Palamu<br />Jharkhand, India</span>
               </li>
             </ul>
@@ -129,9 +148,9 @@ export default function Footer() {
         </div>
 
         {/* डिवाइडर और कॉपीराइट */}
-        <div className="border-t border-gray-800 mt-12 pt-8 text-center">
+        <div className="border-t border-gray-800/50 mt-16 pt-8 text-center">
           <p className="text-gray-500 text-sm">
-            &copy; {new Date().getFullYear()} WebClause. All rights reserved.
+            &copy; {new Date().getFullYear()} WebClause. All rights reserved. | Designed & Built with ❤️ by WebClause Team
           </p>
         </div>
       </div>
