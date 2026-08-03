@@ -47,78 +47,80 @@ export default function ServicesClient() {
   return (
     <>
       <Header />
-      <section className="relative pt-6 pb-16 bg-gradient-to-b from-slate-50 to-white overflow-hidden">
-        {/* बैकग्राउंड डेकोरेशन */}
-        <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-purple-500/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
+      <main className="bg-white dark:bg-[#0B0C10] transition-colors duration-300">
+        <section className="relative pt-6 pb-16 md:pt-12 md:pb-24 bg-gradient-to-b from-slate-50 to-white dark:from-[#0B0C10] dark:to-[#0B0C10] overflow-hidden">
+          {/* Background Decorations */}
+          <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-500/5 dark:bg-cyan-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-purple-500/5 dark:bg-blue-500/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
 
-        <div className="relative max-w-7xl mx-auto px-4">
-          {/* हेडिंग */}
-          <div className="text-center mb-8">
-            <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-3">
-              Our{' '}
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
-                Services
-              </span>
-            </h1>
-            <p className="text-gray-500 text-sm max-w-xl mx-auto">
-              Comprehensive digital solutions to help your business thrive online.
-            </p>
-          </div>
+          <div className="relative max-w-7xl mx-auto px-4">
+            {/* Heading */}
+            <div className="text-center mb-10">
+              <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white mb-3">
+                Our{' '}
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600 dark:from-cyan-400 dark:to-blue-500">
+                  Services
+                </span>
+              </h1>
+              <p className="text-gray-500 dark:text-gray-400 text-sm max-w-xl mx-auto">
+                Comprehensive digital solutions to help your business thrive online.
+              </p>
+            </div>
 
-          {/* कार्ड्स ग्रिड */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {services.map((s, i) => (
-              <div
-                key={i}
-                className="group bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg hover:border-blue-300 transition-all duration-300 p-6"
-              >
-                {/* आइकन */}
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-purple-50 flex items-center justify-center text-blue-600 mb-4 group-hover:scale-110 transition-transform duration-300">
-                  {s.icon}
-                </div>
-
-                {/* टाइटल */}
-                <h3 className="text-base font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors duration-300">
-                  {s.title}
-                </h3>
-
-                {/* डिस्क्रिप्शन */}
-                <p className="text-xs text-gray-500 leading-relaxed mb-4">
-                  {s.desc}
-                </p>
-
-                {/* लर्न मोर लिंक */}
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors"
+            {/* Cards Grid */}
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {services.map((s, i) => (
+                <div
+                  key={i}
+                  className="group bg-white dark:bg-[#12141C] rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm dark:shadow-none hover:shadow-lg dark:hover:shadow-cyan-500/5 hover:border-blue-300 dark:hover:border-cyan-500/50 transition-all duration-300 p-6 flex flex-col"
                 >
-                  Learn More
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </Link>
-              </div>
-            ))}
-          </div>
+                  {/* Icon */}
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-purple-50 dark:from-cyan-500/10 dark:to-blue-500/10 flex items-center justify-center text-blue-600 dark:text-cyan-400 mb-4 group-hover:scale-110 transition-transform duration-300">
+                    {s.icon}
+                  </div>
 
-          {/* बॉटम CTA */}
-          <div className="text-center mt-12">
-            <p className="text-gray-400 text-xs mb-4">
-              Need something custom? We'd love to discuss your project.
-            </p>
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
-            >
-              Get Free Consultation
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-            </Link>
+                  {/* Title */}
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors duration-300">
+                    {s.title}
+                  </h3>
+
+                  {/* Description */}
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed mb-4 flex-1">
+                    {s.desc}
+                  </p>
+
+                  {/* Learn More Link */}
+                  <Link
+                    href="/contact"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-cyan-400 hover:text-blue-700 dark:hover:text-cyan-300 transition-colors mt-auto"
+                  >
+                    Learn More
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </Link>
+                </div>
+              ))}
+            </div>
+
+            {/* Bottom CTA */}
+            <div className="text-center mt-12">
+              <p className="text-gray-400 dark:text-gray-500 text-xs mb-4">
+                Need something custom? We'd love to discuss your project.
+              </p>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 dark:bg-gradient-to-r dark:from-cyan-500 dark:to-blue-500 dark:text-black dark:hover:shadow-lg dark:hover:shadow-cyan-500/25 text-white text-xs font-semibold rounded-lg transition-all duration-300 shadow-sm"
+              >
+                Get Free Consultation
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
       <Footer />
     </>
   );

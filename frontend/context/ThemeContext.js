@@ -13,10 +13,14 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     const saved = localStorage.getItem('theme');
-    if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    if (saved === 'dark') {
       setDark(true);
       document.documentElement.classList.add('dark');
+    } else if (saved === 'light') {
+      setDark(false);
+      document.documentElement.classList.remove('dark');
     }
+    // Agar kuch save nahi hai to default LIGHT mode rahega
   }, []);
 
   const toggleTheme = () => {
