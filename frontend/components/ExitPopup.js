@@ -33,7 +33,13 @@ export default function ExitPopup() {
       await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, phone, source: 'exit-popup' }),
+        body: JSON.stringify({ 
+          email, 
+          phone, 
+          name: '',
+          details: 'Exit popup lead',
+          source: 'exit-popup' 
+        }),
       });
     } catch (err) {
       console.error('Failed to save lead:', err);
@@ -54,27 +60,27 @@ export default function ExitPopup() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* ओवरले बैकग्राउंड */}
+      {/* Overlay Background */}
       <div
-        className={`absolute inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity duration-300 ${
+        className={`absolute inset-0 bg-gray-900/40 dark:bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
           animateIn ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={close}
       ></div>
 
-      {/* पॉपअप कार्ड */}
+      {/* Popup Card */}
       <div
-        className={`relative w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden transition-all duration-400 ${
+        className={`relative w-full max-w-sm bg-white dark:bg-[#12141C] rounded-2xl shadow-2xl dark:shadow-cyan-500/10 overflow-hidden transition-all duration-400 ${
           animateIn ? 'scale-100 opacity-100 translate-y-0' : 'scale-90 opacity-0 translate-y-4'
         }`}
       >
-        {/* टॉप ग्रेडिएंट बार */}
-        <div className="h-1.5 bg-gradient-to-r from-blue-500 to-purple-500"></div>
+        {/* Top Gradient Bar */}
+        <div className="h-1.5 bg-gradient-to-r from-blue-500 to-purple-500 dark:from-cyan-500 dark:to-blue-500"></div>
 
-        {/* क्लोज़ बटन */}
+        {/* Close Button */}
         <button
           onClick={close}
-          className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-all z-10"
+          className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-all z-10"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -82,23 +88,23 @@ export default function ExitPopup() {
         </button>
 
         {submitted ? (
-          /* ========== सक्सेस स्टेट ========== */
+          /* Success State */
           <div className="p-6 text-center">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gradient-to-br from-green-100 to-emerald-100 flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gradient-to-br from-green-100 to-emerald-100 dark:from-green-500/20 dark:to-emerald-500/20 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h2 className="text-lg font-bold text-gray-900 mb-1">Thank You! 🎉</h2>
-            <p className="text-xs text-gray-500">We'll get back to you soon with a special offer.</p>
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Thank You! 🎉</h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400">We'll get back to you soon with a special offer.</p>
           </div>
         ) : (
-          /* ========== फॉर्म स्टेट ========== */
+          /* Form State */
           <div className="p-6">
             <div className="text-center mb-5">
-              <h2 className="text-lg font-bold text-gray-900 mb-1">Don't Miss Out!</h2>
-              <p className="text-xs text-gray-500">
-                Get a <span className="font-semibold text-blue-600">FREE consultation</span> & special launch discount.
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Don't Miss Out!</h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Get a <span className="font-semibold text-blue-600 dark:text-cyan-400">FREE consultation</span> & special launch discount.
               </p>
             </div>
 
@@ -109,7 +115,7 @@ export default function ExitPopup() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:border-blue-500 focus:bg-white transition-all duration-300 outline-none text-sm text-gray-900"
+                className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg focus:border-blue-500 dark:focus:border-cyan-500 focus:bg-white dark:focus:bg-gray-800 transition-all duration-300 outline-none text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
               />
               <input
                 type="tel"
@@ -117,18 +123,18 @@ export default function ExitPopup() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:border-purple-500 focus:bg-white transition-all duration-300 outline-none text-sm text-gray-900"
+                className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg focus:border-purple-500 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 transition-all duration-300 outline-none text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60"
+                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 dark:bg-gradient-to-r dark:from-cyan-500 dark:to-blue-500 dark:text-black dark:hover:shadow-lg dark:hover:shadow-cyan-500/25 text-white text-sm font-semibold rounded-lg transition-all duration-300 disabled:opacity-60"
               >
                 {loading ? 'Sending...' : 'Get Free Consultation 🚀'}
               </button>
             </form>
 
-            <p className="text-center mt-3 text-[10px] text-gray-400">
+            <p className="text-center mt-3 text-[10px] text-gray-400 dark:text-gray-500">
               We respect your privacy. No spam, ever.
             </p>
           </div>

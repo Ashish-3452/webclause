@@ -2,47 +2,18 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-    lowercase: true,
-    trim: true,
-  },
-  password: {
-    type: String,
-    required: true,
-    minlength: 6,
-  },
-  role: {
-    type: String,
-    enum: ['client', 'admin'],
-    default: 'client',
-  },
-  phone: {
-    type: String,
-    default: '',
-  },
-  company: {
-    type: String,
-    default: '',
-  },
-  avatar: {
-    type: String,
-    default: '',
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password: { type: String, required: true, minlength: 6 },
+  role: { type: String, enum: ['client', 'admin'], default: 'client' },
+  phone: { type: String, default: '' },
+  company: { type: String, default: '' },
+  avatar: { type: String, default: '' },
+  resetPasswordToken: { type: String, default: null },
+  resetPasswordExpires: { type: Date, default: null },
+  createdAt: { type: Date, default: Date.now },
 });
 
-// पासवर्ड हैश करने का सही तरीका (बिना next के)
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(10);
