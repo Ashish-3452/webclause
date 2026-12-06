@@ -101,6 +101,7 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2 sm:space-y-3">
               {[
+                { href: '/about', label: 'About Us' },
                 { href: '/services', label: 'Services' },
                 { href: '/portfolio', label: 'Portfolio' },
                 { href: '/pricing', label: 'Pricing' },
@@ -164,6 +165,18 @@ export default function Footer() {
 
         {/* Divider and Copyright */}
         <div className="border-t border-gray-800/50 mt-10 sm:mt-12 md:mt-16 pt-6 sm:pt-8 text-center">
+          <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-4 text-[11px] sm:text-xs">
+            {[
+              { href: '/terms-and-conditions', label: 'Terms & Conditions' },
+              { href: '/privacy-policy', label: 'Privacy Policy' },
+              { href: '/refund-policy', label: 'Cancellation & Refund' },
+              { href: '/shipping-policy', label: 'Shipping & Delivery' },
+            ].map((link) => (
+              <Link key={link.href} href={link.href} className="text-gray-400 dark:text-gray-500 hover:text-blue-400 dark:hover:text-cyan-400 transition-colors">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
           <p className="text-gray-500 dark:text-gray-600 text-[10px] sm:text-xs">
             &copy; {new Date().getFullYear()} WebClause. All rights reserved. | Designed & Built with ❤️ by WebClause Team
           </p>

@@ -1,286 +1,182 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import api from '../../../utils/api';
+import StatusBadge from '../../../components/agreements/StatusBadge';
+import { btn, input, card, Spinner, Toast } from '../../../components/agreements/ui';
+import { formatINR, formatDate, apiError, EDITABLE_STATUSES } from '../../../lib/agreements';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'action', label: 'Needs action', statuses: ['changes_requested', 'signed'] },
+  { key: 'draft', label: 'Drafts', statuses: ['draft'] },
+  { key: 'awaiting', label: 'Awaiting client', statuses: ['sent', 'viewed'] },
+  { key: 'active', label: 'Active', statuses: ['active'] },
+  { key: 'completed', label: 'Completed', statuses: ['completed'] },
+  { key: 'closed', label: 'Closed', statuses: ['declined', 'expired', 'cancelled'] },
+];
 
 export default function AdminAgreements() {
-  const [agreements, setAgreements] = useState([]);
-  const [clients, setClients] = useState([]);
-  const [projects, setProjects] = useState([]);
-  const [search, setSearch] = useState('');
+  const router = useRouter();
+  const [data, setData] = useState({ agreements: [], stats: {} });
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [editAgreement, setEditAgreement] = useState(null);
-  const [form, setForm] = useState({
-    title: '',
-    clientId: '',
-    projectId: '',
-    scopeOfWork: '',
-    paymentTerms: '',
-    timeline: { start: '', end: '' },
-    status: 'draft',
-  });
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [toast, setToast] = useState(null);
 
-  const getToken = () => localStorage.getItem('token');
-
-  const fetchAgreements = async () => {
-  try {
-    const res = await fetch(`${API}/agreements`, {
-      headers: { 'Authorization': `Bearer ${getToken()}` },
-    });
-    if (!res.ok) throw new Error('Failed to fetch');
-    const data = await res.json();
-    // सुनिश्चित करें कि data एक array है, वरना खाली array रखें
-    setAgreements(Array.isArray(data) ? data : []);
-  } catch (err) {
-    console.error(err);
-    setAgreements([]);   // एरर होने पर खाली array
-  } finally {
-    setLoading(false);
-  }
-};
-
-const fetchClients = async () => {
-  try {
-    const res = await fetch(`${API}/clients`, {
-      headers: { 'Authorization': `Bearer ${getToken()}` },
-    });
-    if (!res.ok) throw new Error('Failed to fetch clients');
-    const data = await res.json();
-    setClients(Array.isArray(data) ? data : []);
-  } catch (err) {
-    console.error(err);
-    setClients([]);
-  }
-};
-
-const fetchProjects = async () => {
-  try {
-    const res = await fetch(`${API}/projects`, {
-      headers: { 'Authorization': `Bearer ${getToken()}` },
-    });
-    if (!res.ok) throw new Error('Failed to fetch projects');
-    const data = await res.json();
-    setProjects(Array.isArray(data) ? data : []);
-  } catch (err) {
-    console.error(err);
-    setProjects([]);
-  }
-};
   useEffect(() => {
-    fetchAgreements();
-    fetchClients();
-    fetchProjects();
+    api
+      .get('/agreements')
+      .then((res) => setData(Array.isArray(res.data) ? { agreements: res.data, stats: {} } : res.data))
+      .catch((err) => setToast({ type: 'error', message: apiError(err, 'Could not load agreements') }))
+      .finally(() => setLoading(false));
   }, []);
 
-  const resetForm = () => {
-    setForm({ title: '', clientId: '', projectId: '', scopeOfWork: '', paymentTerms: '', timeline: { start: '', end: '' }, status: 'draft' });
-    setEditAgreement(null);
-    setShowForm(false);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const url = editAgreement ? `${API}/agreements/${editAgreement._id}` : `${API}/agreements`;
-      const method = editAgreement ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${getToken()}`,
-        },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || `HTTP ${res.status}`);
-      }
-      fetchAgreements();
-      resetForm();
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  const handleEdit = (agreement) => {
-    setEditAgreement(agreement);
-    setForm({
-      title: agreement.title,
-      clientId: agreement.clientId?._id || '',
-      projectId: agreement.projectId?._id || '',
-      scopeOfWork: agreement.scopeOfWork || '',
-      paymentTerms: agreement.paymentTerms || '',
-      timeline: agreement.timeline || { start: '', end: '' },
-      status: agreement.status,
+  const counts = useMemo(() => {
+    const c = {};
+    FILTERS.forEach((f) => {
+      c[f.key] = f.statuses ? data.agreements.filter((a) => f.statuses.includes(a.status)).length : data.agreements.length;
     });
-    setShowForm(true);
-  };
+    return c;
+  }, [data.agreements]);
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Delete this agreement?')) {
-      try {
-        const res = await fetch(`${API}/agreements/${id}`, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${getToken()}` },
-        });
-        if (res.ok) fetchAgreements();
-      } catch (err) {
-        console.error(err);
-      }
-    }
-  };
+  const filtered = useMemo(() => {
+    const f = FILTERS.find((x) => x.key === filter);
+    const q = search.trim().toLowerCase();
+    return data.agreements.filter((a) => {
+      if (f?.statuses && !f.statuses.includes(a.status)) return false;
+      if (!q) return true;
+      return [a.title, a.number, a.clientId?.name, a.clientId?.email, a.clientDetails?.company, a.projectId?.title]
+        .filter(Boolean)
+        .some((v) => v.toLowerCase().includes(q));
+    });
+  }, [data.agreements, filter, search]);
 
-  const filtered = agreements.filter(a =>
-    a.title.toLowerCase().includes(search.toLowerCase()) ||
-    (a.clientId?.name && a.clientId.name.toLowerCase().includes(search.toLowerCase()))
-  );
-
-  const statusColor = (status) => {
-    switch (status) {
-      case 'draft': return 'bg-gray-600';
-      case 'sent': return 'bg-blue-600';
-      case 'signed': return 'bg-green-600';
-      case 'completed': return 'bg-purple-600';
-      default: return 'bg-gray-600';
-    }
-  };
+  const s = data.stats || {};
+  const statCards = [
+    { label: 'Needs your action', value: s.needsAction ?? 0, sub: 'Countersign or review changes', accent: 'from-amber-400 to-orange-500', onClick: () => setFilter('action') },
+    { label: 'Awaiting client', value: s.awaitingClient ?? 0, sub: `${formatINR(s.pipelineValue)} in pipeline`, accent: 'from-blue-400 to-indigo-500', onClick: () => setFilter('awaiting') },
+    { label: 'Active contracts', value: s.active ?? 0, sub: 'Signed by both parties', accent: 'from-emerald-400 to-teal-500', onClick: () => setFilter('active') },
+    { label: 'Contracted value', value: formatINR(s.contractedValue), sub: 'Signed + active + completed', accent: 'from-cyan-400 to-blue-500' },
+  ];
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Agreements</h1>
-        <button onClick={() => { resetForm(); setShowForm(true); }} className="bg-blue-600 px-4 py-2 rounded">
-          New Agreement
-        </button>
+    <div className="max-w-7xl mx-auto">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Agreements</h1>
+          <p className="text-gray-400 text-sm mt-1">Create, send and e-sign client contracts. Every step is tracked.</p>
+        </div>
+        <Link href="/admin/agreements/edit" className={btn.primary}>
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
+          New agreement
+        </Link>
       </div>
-      <input
-        type="text"
-        placeholder="Search agreements..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full p-3 mb-6 bg-gray-800 text-white rounded border border-gray-700"
-      />
-      {loading ? (
-        <p className="text-gray-400">Loading...</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-gray-300">
-            <thead className="bg-gray-800">
-              <tr>
-                <th className="p-3">Title</th>
-                <th className="p-3">Client</th>
-                <th className="p-3">Project</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Created</th>
-                <th className="p-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((agreement) => (
-                <tr key={agreement._id} className="border-b border-gray-700">
-                  <td className="p-3">{agreement.title}</td>
-                  <td className="p-3">{agreement.clientId?.name || 'N/A'}</td>
-                  <td className="p-3">{agreement.projectId?.title || 'N/A'}</td>
-                  <td className="p-3">
-                    <span className={`px-2 py-1 rounded text-xs ${statusColor(agreement.status)}`}>
-                      {agreement.status}
-                    </span>
-                  </td>
-                  <td className="p-3 text-sm">{new Date(agreement.createdAt).toLocaleDateString()}</td>
-                  <td className="p-3 flex gap-2">
-                    <button onClick={() => handleEdit(agreement)} className="bg-blue-600 px-3 py-1 rounded text-sm">Edit</button>
-                    <button onClick={() => handleDelete(agreement._id)} className="bg-red-600 px-3 py-1 rounded text-sm">Delete</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
 
-      {/* नया / एडिट एग्रीमेंट मोडल */}
-      {showForm && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-gray-800 p-8 rounded-lg w-full max-w-2xl max-h-screen overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">{editAgreement ? 'Edit Agreement' : 'New Agreement'}</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <input
-                type="text" placeholder="Agreement Title" required
-                value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded"
-              />
-              <select
-                value={form.clientId} required
-                onChange={(e) => setForm({ ...form, clientId: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded"
-              >
-                <option value="">Select Client</option>
-                {clients.map((c) => (
-                  <option key={c._id} value={c._id}>{c.name} ({c.email})</option>
-                ))}
-              </select>
-              <select
-                value={form.projectId}
-                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded"
-              >
-                <option value="">Select Project (optional)</option>
-                {projects.map((p) => (
-                  <option key={p._id} value={p._id}>{p.title}</option>
-                ))}
-              </select>
-              <textarea
-                placeholder="Scope of Work"
-                value={form.scopeOfWork} onChange={(e) => setForm({ ...form, scopeOfWork: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded" rows="4"
-              ></textarea>
-              <textarea
-                placeholder="Payment Terms"
-                value={form.paymentTerms} onChange={(e) => setForm({ ...form, paymentTerms: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded" rows="3"
-              ></textarea>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm text-gray-400">Start Date</label>
-                  <input
-                    type="date" value={form.timeline?.start?.split('T')[0] || ''}
-                    onChange={(e) => setForm({ ...form, timeline: { ...form.timeline, start: e.target.value } })}
-                    className="w-full p-3 bg-gray-700 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm text-gray-400">End Date</label>
-                  <input
-                    type="date" value={form.timeline?.end?.split('T')[0] || ''}
-                    onChange={(e) => setForm({ ...form, timeline: { ...form.timeline, end: e.target.value } })}
-                    className="w-full p-3 bg-gray-700 rounded"
-                  />
-                </div>
-              </div>
-              <select
-                value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded"
-              >
-                <option value="draft">Draft</option>
-                <option value="sent">Sent</option>
-                <option value="signed">Signed</option>
-                <option value="completed">Completed</option>
-              </select>
-              <div className="flex gap-2 mt-4">
-                <button type="submit" className="bg-green-600 px-4 py-2 rounded">
-                  {editAgreement ? 'Update' : 'Create'}
-                </button>
-                <button type="button" onClick={resetForm} className="bg-gray-600 px-4 py-2 rounded">
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+        {statCards.map((c) => (
+          <button
+            key={c.label}
+            onClick={c.onClick}
+            disabled={!c.onClick}
+            className={`${card} relative overflow-hidden p-5 text-left transition-all enabled:hover:border-white/20 enabled:hover:-translate-y-0.5 disabled:cursor-default`}
+          >
+            <span className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${c.accent}`} />
+            <p className="text-xs uppercase tracking-wider text-gray-400">{c.label}</p>
+            <p className="text-2xl font-bold mt-2">{c.value}</p>
+            <p className="text-xs text-gray-500 mt-1">{c.sub}</p>
+          </button>
+        ))}
+      </div>
+
+      {/* Filters + search */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
+        <div className="flex gap-1.5 overflow-x-auto pb-1 -mb-1">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-all ${
+                filter === f.key ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40' : 'text-gray-400 border-white/10 hover:text-white hover:border-white/20'
+              }`}
+            >
+              {f.label}
+              <span className="ml-1.5 text-[10px] opacity-70">{counts[f.key]}</span>
+            </button>
+          ))}
         </div>
-      )}
+        <input
+          type="search"
+          placeholder="Search by title, number, client or project…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className={`${input} lg:max-w-sm lg:ml-auto`}
+        />
+      </div>
+
+      {/* List */}
+      <div className={`${card} overflow-hidden`}>
+        {loading ? (
+          <div className="flex justify-center py-20"><Spinner /></div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-20 px-6">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-2xl mb-4">📄</div>
+            <p className="font-semibold">{data.agreements.length ? 'No agreements match this view' : 'No agreements yet'}</p>
+            <p className="text-sm text-gray-500 mt-1 mb-6">Start from a ready-made template. It takes about 2 minutes.</p>
+            {!data.agreements.length && <Link href="/admin/agreements/edit" className={btn.primary}>Create your first agreement</Link>}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11px] uppercase tracking-wider text-gray-500 border-b border-white/10">
+                  <th className="px-5 py-3 font-medium">Agreement</th>
+                  <th className="px-5 py-3 font-medium">Client</th>
+                  <th className="px-5 py-3 font-medium text-right">Value</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">Updated</th>
+                  <th className="px-5 py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {filtered.map((a) => (
+                  <tr
+                    key={a._id}
+                    onClick={() => router.push(`/admin/agreements/view?id=${a._id}`)}
+                    className="hover:bg-white/[0.03] cursor-pointer transition-colors"
+                  >
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-white">{a.title}</p>
+                      <p className="text-xs text-gray-500 font-mono mt-0.5">
+                        {a.number || 'Legacy'}
+                        {a.version > 1 && <span className="ml-1.5 text-amber-400">v{a.version}</span>}
+                        {a.projectId?.title && <span className="font-sans"> · {a.projectId.title}</span>}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4">
+                      <p className="text-gray-200">{a.clientDetails?.name || a.clientId?.name || '—'}</p>
+                      <p className="text-xs text-gray-500">{a.clientDetails?.company || a.clientId?.email}</p>
+                    </td>
+                    <td className="px-5 py-4 text-right font-medium tabular-nums">{a.total ? formatINR(a.total) : '—'}</td>
+                    <td className="px-5 py-4"><StatusBadge status={a.status} /></td>
+                    <td className="px-5 py-4 text-gray-400 text-xs whitespace-nowrap">{formatDate(a.updatedAt || a.createdAt)}</td>
+                    <td className="px-5 py-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      {EDITABLE_STATUSES.includes(a.status) && (
+                        <Link href={`/admin/agreements/edit?id=${a._id}`} className={btn.ghost}>Edit</Link>
+                      )}
+                      <Link href={`/admin/agreements/view?id=${a._id}`} className={btn.ghost}>Open →</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Script from 'next/script';
 import dynamic from 'next/dynamic';
 
-const Footer = dynamic(() => import('../components/Footer'), { ssr: false });
+import Footer from './Footer';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 

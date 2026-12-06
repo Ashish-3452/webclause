@@ -21,7 +21,7 @@ export default function Login() {
   const router = useRouter();
 
   // Google Client ID - Replace with your actual Client ID
-  const GOOGLE_CLIENT_ID = '494957170138-t7mdvkmidf1omb4lq4vatbopmrmaho4e.apps.googleusercontent.com';
+  const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '494957170138-t7mdvkmidf1omb4lq4vatbopmrmaho4e.apps.googleusercontent.com';
 
   // Redirect if already logged in
   useEffect(() => {
@@ -39,19 +39,23 @@ export default function Login() {
 
       if (accessToken) {
         setLoading(true);
-        fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { 'Authorization': `Bearer ${accessToken}` }
-        })
-          .then(res => res.json())
-          .then(async (googleUser) => {
+        // Remove the token from the address bar and check the anti-CSRF state we sent to Google
+        const state = params.get('state');
+        const expected = sessionStorage.getItem('google_oauth_state');
+        sessionStorage.removeItem('google_oauth_state');
+        window.history.replaceState(null, '', window.location.pathname);
+        if (!state || state !== expected) {
+          setApiError('Google sign-in expired. Please try again.');
+          setLoading(false);
+          return;
+        }
+        // The server verifies the token with Google itself: we never send the email ourselves
+        Promise.resolve()
+          .then(async () => {
             const res = await fetch('/api/auth/google', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email: googleUser.email,
-                name: googleUser.name,
-                avatar: googleUser.picture,
-              }),
+              body: JSON.stringify({ accessToken }),
             });
 
             const data = await res.json();
@@ -66,7 +70,7 @@ export default function Login() {
                 router.push('/dashboard');
               }
             } else {
-              setApiError('Google login failed. Please try again.');
+              setApiError(data.message || 'Google login failed. Please try again.');
               setLoading(false);
             }
           })
@@ -158,13 +162,16 @@ export default function Login() {
   // Google Login Handler
   const handleGoogleLogin = () => {
     const redirectUri = window.location.origin + '/login';
+    const state = crypto.randomUUID();
+    sessionStorage.setItem('google_oauth_state', state);
     
     window.location.href = 
       'https://accounts.google.com/o/oauth2/v2/auth?' +
       'client_id=' + GOOGLE_CLIENT_ID +
-      '&redirect_uri=' + redirectUri +
+      '&redirect_uri=' + encodeURIComponent(redirectUri) +
       '&response_type=token' +
-      '&scope=email%20profile';
+      '&scope=email%20profile' +
+      '&state=' + state;
   };
 
   return (

@@ -23,6 +23,7 @@ export default function ContactClient() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const honeypot = new FormData(e.currentTarget).get('company_website') || '';
     setLoading(true);
 
     try {
@@ -33,8 +34,12 @@ export default function ContactClient() {
           name: formData.name,
           email: formData.email,
           phone: formData.phone,
-          details: `Service: ${formData.service} | Budget: ${formData.budget} | ${formData.details}`,
+          service: formData.service,
+          budget: formData.budget,
+          details: formData.details,
           source: 'contact-form',
+          pageUrl: window.location.pathname,
+          company_website: honeypot,
         }),
       });
     } catch (err) {
@@ -184,6 +189,8 @@ export default function ContactClient() {
                     ></textarea>
                   </div>
 
+                  {/* Honeypot: hidden from people, bots fill it in */}
+                  <input type="text" name="company_website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] w-px h-px opacity-0" />
                   {/* Submit Button */}
                   <button
                     type="submit"
@@ -192,6 +199,10 @@ export default function ContactClient() {
                   >
                     {loading ? 'Sending...' : 'Send Inquiry'}
                   </button>
+                  <p className="text-[11px] text-center text-gray-500 dark:text-gray-500">
+                    We use your details only to reply to your enquiry. See our{' '}
+                    <Link href="/privacy-policy" className="underline hover:text-blue-600 dark:hover:text-cyan-400">Privacy Policy</Link>.
+                  </p>
                 </form>
               </div>
             )}

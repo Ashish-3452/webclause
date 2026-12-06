@@ -70,6 +70,15 @@ const sidebarItems = [
       </svg>
     ),
   },
+  {
+    label: 'Invoices',
+    href: '/admin/invoices',
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 14l2 2 4-4m-9 8h12a2 2 0 002-2V6l-4-4H6a2 2 0 00-2 2v14a2 2 0 002 2zM9 7h3" />
+      </svg>
+    ),
+  },
 ];
 
 export default function AdminLayout({ children }) {
@@ -126,7 +135,7 @@ export default function AdminLayout({ children }) {
         {/* Sidebar Navigation - Scrollable */}
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {sidebarItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
@@ -188,7 +197,7 @@ export default function AdminLayout({ children }) {
           {/* Page Title */}
           <div className="hidden sm:block">
             <h1 className="text-lg font-semibold text-white capitalize">
-              {pathname.split('/').pop()?.replace(/-/g, ' ') || 'Dashboard'}
+              {pathname.split('/')[2]?.replace(/-/g, ' ') || 'Dashboard'}
             </h1>
           </div>
 

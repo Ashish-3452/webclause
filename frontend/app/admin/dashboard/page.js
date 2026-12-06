@@ -51,7 +51,7 @@ export default function AdminDashboard() {
 
         const projectsArray = Array.isArray(projects) ? projects : [];
         const clientsArray = Array.isArray(clients) ? clients : [];
-        const leadsArray = Array.isArray(leads) ? leads : [];
+        const leadsArray = Array.isArray(leads?.leads) ? leads.leads : Array.isArray(leads) ? leads : [];
         const blogsArray = Array.isArray(blogs) ? blogs : [];
 
         // Calculate stats

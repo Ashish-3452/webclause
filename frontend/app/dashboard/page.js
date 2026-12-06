@@ -6,21 +6,25 @@ import { useAuth } from '../../context/AuthContext';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import Link from 'next/link';
+import StatusBadge from '../../components/agreements/StatusBadge';
+import { formatINR, formatDate, AWAITING_CLIENT } from '../../lib/agreements';
+import InvoiceStatusBadge from '../../components/invoices/InvoiceStatusBadge';
+import { OPEN_STATUSES, amountDue, dueLabel } from '../../lib/invoices';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const API = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 export default function Dashboard() {
   const { user, loading: authLoading, logout } = useAuth();
   const router = useRouter();
   const [projects, setProjects] = useState([]);
   const [agreements, setAgreements] = useState([]);
+  const [invoices, setInvoices] = useState([]);
   const [fetching, setFetching] = useState(true);
 
-  // अगर लॉग इन नहीं है तो /login पर भेजें
+  // Not logged in → login. Admins have their own dashboard (otherwise this page spins forever).
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
+    if (!authLoading && !user) router.push('/login');
+    else if (!authLoading && user?.role === 'admin') router.push('/admin/dashboard');
   }, [user, authLoading, router]);
 
   // क्लाइंट का डेटा लोड करें
@@ -32,16 +36,19 @@ export default function Dashboard() {
         const token = localStorage.getItem('token');
         const headers = { 'Authorization': `Bearer ${token}` };
 
-        const [projRes, agreeRes] = await Promise.all([
+        const [projRes, agreeRes, invRes] = await Promise.all([
           fetch(`${API}/client/projects`, { headers }),
           fetch(`${API}/client/agreements`, { headers }),
+          fetch(`${API}/client/invoices`, { headers }),
         ]);
 
         const projData = await projRes.json();
         const agreeData = await agreeRes.json();
+        const invData = await invRes.json().catch(() => ({}));
 
         setProjects(Array.isArray(projData) ? projData : []);
         setAgreements(Array.isArray(agreeData) ? agreeData : []);
+        setInvoices(Array.isArray(invData?.invoices) ? invData.invoices : []);
       } catch (err) {
         console.error('Error fetching client data:', err);
       } finally {
@@ -113,54 +120,89 @@ export default function Dashboard() {
             )}
           </section>
 
+          {/* ========== INVOICES & PAYMENTS ========== */}
+          {invoices.length > 0 && (
+            <section className="mb-12">
+              <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
+                <h2 className="text-2xl font-bold">Invoices & Payments</h2>
+                {(() => {
+                  const totalDue = invoices.filter((i) => OPEN_STATUSES.includes(i.status)).reduce((s, i) => s + amountDue(i), 0);
+                  return totalDue > 0 ? <p className="text-sm text-gray-400">Total due: <span className="text-white font-semibold">{formatINR(totalDue)}</span></p> : <p className="text-sm text-emerald-400">All paid ✓</p>;
+                })()}
+              </div>
+              <div className="space-y-3">
+                {invoices.map((inv) => {
+                  const open = OPEN_STATUSES.includes(inv.status) && amountDue(inv) > 0;
+                  return (
+                    <Link
+                      key={inv._id}
+                      href={`/dashboard/invoices/view?id=${inv._id}`}
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border transition-all ${open ? 'bg-cyan-500/5 border-cyan-500/30 hover:border-cyan-400/60' : 'bg-white/[0.03] border-white/10 hover:border-white/20'}`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-semibold truncate">{inv.title || inv.number}</h3>
+                          <InvoiceStatusBadge invoice={inv} />
+                        </div>
+                        <p className="text-gray-400 text-xs mt-1">
+                          <span className="font-mono">{inv.number}</span> · {formatINR(inv.total)}
+                          {open ? ` · ${dueLabel(inv)}` : inv.paidAt ? ` · Paid ${formatDate(inv.paidAt)}` : ''}
+                        </p>
+                      </div>
+                      <span className={`shrink-0 text-sm font-semibold ${open ? 'px-4 py-2 rounded-xl text-black bg-gradient-to-r from-cyan-400 to-blue-500' : 'text-cyan-400'}`}>
+                        {open ? `Pay ${formatINR(amountDue(inv))}` : 'Receipt →'}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* ========== AGREEMENTS SECTION ========== */}
           <section>
             <h2 className="text-2xl font-bold mb-4">My Agreements</h2>
             {agreements.length === 0 ? (
               <p className="text-gray-400">No agreements yet.</p>
             ) : (
-              <div className="space-y-4">
-                {agreements.map((agreement) => (
-                  <div
-                    key={agreement._id}
-                    className="bg-gray-800 p-6 rounded-lg flex justify-between items-center"
-                  >
-                    <div>
-                      <h3 className="text-xl font-semibold">{agreement.title}</h3>
-                      <p className="text-gray-400 text-sm">
-                        Status:{' '}
-                        <span
-                          className={`capitalize ${
-                            agreement.status === 'signed'
-                              ? 'text-green-400'
-                              : agreement.status === 'sent'
-                              ? 'text-blue-400'
-                              : 'text-gray-400'
-                          }`}
-                        >
-                          {agreement.status}
-                        </span>
-                      </p>
-                    </div>
-                    <div>
-                      {agreement.status === 'sent' ? (
-                        <Link
-                          href={`/dashboard/agreements/view?id=${agreement._id}`}
-                          className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded text-sm"
-                        >
-                          Review & Sign
-                        </Link>
-                      ) : (
-                        <Link
-                          href={`/dashboard/agreements/view?id=${agreement._id}`}
-                          className="text-blue-400 hover:underline text-sm"
-                        >
-                          View Details
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                ))}
+              <div className="space-y-3">
+                {agreements.map((agreement) => {
+                  const pending = AWAITING_CLIENT.includes(agreement.status);
+                  return (
+                    <Link
+                      key={agreement._id}
+                      href={`/dashboard/agreements/view?id=${agreement._id}`}
+                      className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border transition-all ${
+                        pending
+                          ? 'bg-cyan-500/5 border-cyan-500/30 hover:border-cyan-400/60'
+                          : 'bg-white/[0.03] border-white/10 hover:border-white/20'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-lg font-semibold truncate">{agreement.title}</h3>
+                          <StatusBadge status={agreement.status} />
+                        </div>
+                        <p className="text-gray-400 text-xs mt-1">
+                          {agreement.number && <span className="font-mono">{agreement.number} · </span>}
+                          {agreement.total > 0 && <span className="text-gray-200">{formatINR(agreement.total)} · </span>}
+                          {pending && agreement.validUntil
+                            ? `Valid until ${formatDate(agreement.validUntil)}`
+                            : `Updated ${formatDate(agreement.updatedAt || agreement.createdAt)}`}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 text-sm font-semibold ${
+                          pending
+                            ? 'px-4 py-2 rounded-xl text-black bg-gradient-to-r from-cyan-400 to-blue-500'
+                            : 'text-cyan-400'
+                        }`}
+                      >
+                        {pending ? 'Review & Sign' : 'View →'}
+                      </span>
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </section>

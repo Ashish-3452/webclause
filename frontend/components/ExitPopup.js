@@ -27,6 +27,7 @@ export default function ExitPopup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const honeypot = new FormData(e.currentTarget).get('company_website') || '';
     setLoading(true);
 
     try {
@@ -37,8 +38,10 @@ export default function ExitPopup() {
           email, 
           phone, 
           name: '',
-          details: 'Exit popup lead',
-          source: 'exit-popup' 
+          details: 'Left the website: asked for a free consultation (exit popup)',
+          source: 'exit-popup',
+          pageUrl: window.location.pathname,
+          company_website: honeypot 
         }),
       });
     } catch (err) {
@@ -109,6 +112,8 @@ export default function ExitPopup() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3">
+              {/* Honeypot: hidden from people, bots fill it in */}
+              <input type="text" name="company_website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] w-px h-px opacity-0" />
               <input
                 type="email"
                 placeholder="Your email address"

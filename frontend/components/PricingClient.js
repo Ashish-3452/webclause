@@ -126,7 +126,7 @@ export default function PricingClient() {
                   <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
-                  Money Back Guarantee
+                  Pay in Milestones
                 </span>
                 <span className="hidden sm:flex items-center gap-1 text-gray-300 dark:text-gray-700">|</span>
                 <span className="flex items-center gap-1">
@@ -255,7 +255,7 @@ export default function PricingClient() {
             <div className="text-center mt-8 sm:mt-12">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 bg-white dark:bg-[#12141C] rounded-full shadow-md shadow-gray-200/50 dark:shadow-none border border-gray-200 dark:border-gray-800 mb-3 sm:mb-4">
                 <span className="text-base sm:text-lg">🔒</span>
-                <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Secure Payment & Money Back Guarantee</span>
+                <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Secure Payments via Razorpay · <Link href="/refund-policy" className="underline hover:text-blue-600 dark:hover:text-cyan-400">Clear Refund Policy</Link></span>
               </div>
               <p className="text-gray-400 dark:text-gray-500 text-[10px] sm:text-xs">
                 Still not sure?{' '}

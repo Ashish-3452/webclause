@@ -22,7 +22,7 @@ export default function Register() {
   const router = useRouter();
 
   // Google Client ID - Replace with your actual Client ID
-  const GOOGLE_CLIENT_ID = '494957170138-t7mdvkmidf1omb4lq4vatbopmrmaho4e.apps.googleusercontent.com';
+  const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '494957170138-t7mdvkmidf1omb4lq4vatbopmrmaho4e.apps.googleusercontent.com';
 
   // Google Login Response Handler
   useEffect(() => {
@@ -33,19 +33,23 @@ export default function Register() {
 
       if (accessToken) {
         setLoading(true);
-        fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { 'Authorization': `Bearer ${accessToken}` }
-        })
-          .then(res => res.json())
-          .then(async (googleUser) => {
+        // Remove the token from the address bar and check the anti-CSRF state we sent to Google
+        const state = params.get('state');
+        const expected = sessionStorage.getItem('google_oauth_state');
+        sessionStorage.removeItem('google_oauth_state');
+        window.history.replaceState(null, '', window.location.pathname);
+        if (!state || state !== expected) {
+          setApiError('Google sign-in expired. Please try again.');
+          setLoading(false);
+          return;
+        }
+        // The server verifies the token with Google itself: we never send the email ourselves
+        Promise.resolve()
+          .then(async () => {
             const res = await fetch('/api/auth/google', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email: googleUser.email,
-                name: googleUser.name,
-                avatar: googleUser.picture,
-              }),
+              body: JSON.stringify({ accessToken }),
             });
 
             const data = await res.json();
@@ -60,7 +64,7 @@ export default function Register() {
                 router.push('/dashboard');
               }
             } else {
-              setApiError('Google sign up failed. Please try again.');
+              setApiError(data.message || 'Google sign up failed. Please try again.');
               setLoading(false);
             }
           })
@@ -156,13 +160,16 @@ export default function Register() {
   // Google Register Handler
   const handleGoogleRegister = () => {
     const redirectUri = window.location.origin + '/register';
+    const state = crypto.randomUUID();
+    sessionStorage.setItem('google_oauth_state', state);
     
     window.location.href = 
       'https://accounts.google.com/o/oauth2/v2/auth?' +
       'client_id=' + GOOGLE_CLIENT_ID +
-      '&redirect_uri=' + redirectUri +
+      '&redirect_uri=' + encodeURIComponent(redirectUri) +
       '&response_type=token' +
-      '&scope=email%20profile';
+      '&scope=email%20profile' +
+      '&state=' + state;
   };
 
   const strength = getStrengthLabel(passwordStrength);
@@ -344,6 +351,11 @@ export default function Register() {
                 'Create Account'
               )}
             </button>
+            <p className="text-xs text-center text-gray-400">
+              By creating an account, you agree to our{' '}
+              <Link href="/terms-and-conditions" className="underline hover:text-white">Terms &amp; Conditions</Link> and{' '}
+              <Link href="/privacy-policy" className="underline hover:text-white">Privacy Policy</Link>.
+            </p>
           </form>
 
           {/* Divider */}

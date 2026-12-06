@@ -7,8 +7,21 @@ require('dotenv').config();
 const authRoutes = require('./routes/auth');
 
 const app = express();
+// Behind Hostinger's proxy: needed so req.ip is the real visitor IP (used in signature audit trail)
+app.set('trust proxy', true);
 app.use(cors());
-app.use(express.json());
+// 2mb: agreement signatures are sent as PNG images
+app.use(
+  express.json({
+    limit: '2mb',
+    // Keep the raw body: Razorpay webhook signatures are computed over the exact bytes
+    verify: (req, res, buf) => {
+      if (req.originalUrl.startsWith('/api/payments/')) req.rawBody = buf;
+    },
+  })
+);
+// Block MongoDB operator injection ({"$ne": null} etc.) in every request
+app.use(require('./utils/security').sanitizeInput);
 app.use('/api/clients', require('./routes/clients'));
 app.use('/api/projects', require('./routes/projects'));
 app.use('/api/agreements', require('./routes/agreements'));
@@ -16,6 +29,8 @@ app.use('/api/cms', require('./routes/cms'));
 app.use('/api/client', require('./routes/client'));
 app.use('/api/leads', require('./routes/leads'));
 app.use('/api/blog', require('./routes/blog'));
+app.use('/api/invoices', require('./routes/invoices'));
+app.use('/api/payments', require('./routes/payments'));
 
 mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/webclause')
   .then(() => console.log('✅ MongoDB Connected'))

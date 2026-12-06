@@ -104,3 +104,34 @@
 .animate-glow {
   animation: glow-pulse 3s ease-in-out infinite;
 }
+/* ========== PRINT: agreements & documents ========== */
+/* Wrap printable content in .print-area; mark UI chrome with .no-print */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  /* Let scroll containers around the document grow, so every page prints */
+  *:has(.print-area) { overflow: visible !important; height: auto !important; min-height: 0 !important; display: block !important; }
+  .no-print { display: none !important; }
+  .agreement-paper { box-shadow: none !important; border-radius: 0 !important; }
+  .agreement-paper header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .agreement-paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .break-inside-avoid { break-inside: avoid; }
+}
+
+/* ---------- Policy pages (components/legal) ---------- */
+.legal-prose { font-size: 0.975rem; line-height: 1.75; }
+.legal-prose > * + * { margin-top: 0.9rem; }
+.legal-prose ul, .legal-prose ol { padding-left: 1.25rem; }
+.legal-prose ul { list-style: disc; }
+.legal-prose ol { list-style: decimal; }
+.legal-prose li + li { margin-top: 0.4rem; }
+.legal-prose li::marker { color: #00D4FF; }
+.legal-prose strong { font-weight: 600; color: inherit; }
+.legal-prose a { color: #2563eb; text-decoration: underline; text-underline-offset: 2px; }
+.dark .legal-prose a { color: #00D4FF; }
+.legal-prose table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.legal-prose th, .legal-prose td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid rgb(127 127 127 / 0.2); vertical-align: top; }
+.legal-prose th { font-weight: 600; }

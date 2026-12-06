@@ -2,7 +2,20 @@ const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const crypto = require('crypto');
 const authMiddleware = require('../middleware/auth');
+const { rateLimit, asString, isEmail } = require('../utils/security');
+const { sendMail } = require('../utils/mailer');
+
+// Brute-force protection
+const loginLimiter = rateLimit({ name: 'login', windowMs: 15 * 60 * 1000, max: 10, message: 'Too many login attempts. Please wait 15 minutes and try again.' });
+const signupLimiter = rateLimit({ name: 'signup', windowMs: 60 * 60 * 1000, max: 10 });
+const resetLimiter = rateLimit({ name: 'reset', windowMs: 15 * 60 * 1000, max: 5 });
+
+// Public OAuth client ID (not a secret). Override with GOOGLE_CLIENT_ID in .env.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '494957170138-t7mdvkmidf1omb4lq4vatbopmrmaho4e.apps.googleusercontent.com';
+
+const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email, role: user.role });
 
 // JWT टोकन जनरेट करना
 const generateToken = (user) => {
@@ -12,9 +25,14 @@ const generateToken = (user) => {
 };
 
 // @route   POST /api/auth/register
-router.post('/register', async (req, res) => {
+router.post('/register', signupLimiter, async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = asString(req.body.name, 120);
+    const email = asString(req.body.email, 254).toLowerCase();
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    if (name.length < 2) return res.status(400).json({ message: 'Please enter your name' });
+    if (!isEmail(email)) return res.status(400).json({ message: 'Please enter a valid email address' });
+    if (password.length < 6 || password.length > 128) return res.status(400).json({ message: 'Password must be at least 6 characters' });
 
     let user = await User.findOne({ email });
     if (user) {
@@ -36,9 +54,11 @@ router.post('/register', async (req, res) => {
 });
 
 // @route   POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = asString(req.body.email, 254).toLowerCase();
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    if (!email || !password) return res.status(400).json({ message: 'Invalid email or password' });
 
     const user = await User.findOne({ email });
     if (!user) {
@@ -74,41 +94,45 @@ router.get('/me', authMiddleware, async (req, res) => {
   }
 });
 
-// Google Login Route
-router.post('/google', async (req, res) => {
+// @route   POST /api/auth/google  { accessToken }
+// The browser gets an access token from Google; we verify it WITH GOOGLE before trusting the email.
+// (Never trust an email sent by the browser: anyone could send the admin's email.)
+router.post('/google', loginLimiter, async (req, res) => {
   try {
-    const { email, name, avatar } = req.body;
+    const accessToken = asString(req.body.accessToken, 4096);
+    if (!accessToken) return res.status(400).json({ message: 'Google sign-in failed. Please try again.' });
 
-    // Email se user dhundho
+    // 1. Token must be valid AND issued to OUR app (stops tokens obtained by other apps being replayed here)
+    const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+    const info = await infoRes.json().catch(() => ({}));
+    if (!infoRes.ok || info.error || (info.aud !== GOOGLE_CLIENT_ID && info.azp !== GOOGLE_CLIENT_ID)) {
+      return res.status(401).json({ message: 'Google sign-in could not be verified. Please try again.' });
+    }
+    // 2. Email must be verified by Google
+    const email = asString(info.email, 254).toLowerCase();
+    if (!isEmail(email) || !(info.email_verified === true || info.email_verified === 'true')) {
+      return res.status(401).json({ message: 'Your Google email address is not verified.' });
+    }
+    // 3. Profile details (name, picture) from Google, not from the browser
+    const profile = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+
     let user = await User.findOne({ email });
-
-    // Agar user nahi mila to naya banao
     if (!user) {
       user = new User({
-        name: name || email.split('@')[0],
-        email: email,
-        password: Math.random().toString(36) + Date.now().toString(36),
-        avatar: avatar || '',
+        name: asString(profile.name, 120) || email.split('@')[0],
+        email,
+        password: crypto.randomBytes(24).toString('hex'),
+        avatar: asString(profile.picture, 500),
       });
+      await user.save();
+    } else if (!user.avatar && profile.picture) {
+      user.avatar = asString(profile.picture, 500);
       await user.save();
     }
 
-    // Token banao
-    const token = jwt.sign(
-      { id: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '30d' }
-    );
-
-    res.json({
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    });
+    res.json({ token: generateToken(user), user: publicUser(user) });
   } catch (error) {
     console.error('Google auth error:', error);
     res.status(500).json({ message: 'Server error' });
@@ -116,54 +140,30 @@ router.post('/google', async (req, res) => {
 });
 
 // ========== FORGOT PASSWORD ==========
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', resetLimiter, async (req, res) => {
+  const reply = () => res.json({ message: 'If that email exists, a reset link has been sent.' });
   try {
-    const { email } = req.body;
+    const email = asString(req.body.email, 254).toLowerCase();
+    if (!isEmail(email)) return reply();
 
     const user = await User.findOne({ email });
-    if (!user) {
-      // Don't reveal if email exists or not (security)
-      return res.json({ message: 'If that email exists, a reset link has been sent.' });
-    }
+    if (!user) return reply(); // don't reveal whether the email exists
 
-    // Generate reset token
-    const crypto = require('crypto');
     const token = crypto.randomBytes(32).toString('hex');
-    
     user.resetPasswordToken = token;
     user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
     await user.save();
 
-    // Send email
-    const nodemailer = require('nodemailer');
-    const transporter = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST || 'smtp.hostinger.com',
-      port: parseInt(process.env.EMAIL_PORT) || 465,
-      secure: true,
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
+    const base = (process.env.FRONTEND_URL || 'https://www.webclause.com').replace(/\/$/, '');
+    await sendMail({
+      to: user.email,
+      subject: 'Reset your WebClause password',
+      heading: 'Reset your password',
+      body: '<p>You asked to reset your password. Click the button below to choose a new one.</p><p style="color:#9ca3af;font-size:12px">This link expires in 1 hour. If you did not ask for this, you can ignore this email.</p>',
+      ctaText: 'Reset password',
+      ctaUrl: `${base}/reset-password?token=${token}`,
     });
-
-    const resetUrl = `${process.env.FRONTEND_URL || 'https://webclause.com'}/reset-password?token=${token}`;
-
-    await transporter.sendMail({
-      from: `"WebClause" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject: 'Reset Your WebClause Password',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0B0C10; color: #fff; padding: 30px; border-radius: 10px;">
-          <h1 style="color: #00D4FF;">WebClause</h1>
-          <h2>Reset Your Password</h2>
-          <p>You requested a password reset. Click the button below to set a new password.</p>
-          <a href="${resetUrl}" style="display: inline-block; background: #00D4FF; color: #000; padding: 12px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 20px 0;">Reset Password</a>
-          <p style="color: #A0A0B0; font-size: 12px;">This link expires in 1 hour. If you didn't request this, ignore this email.</p>
-        </div>
-      `,
-    });
-
-    res.json({ message: 'If that email exists, a reset link has been sent.' });
+    reply();
   } catch (err) {
     console.error('Forgot password error:', err);
     res.status(500).json({ message: 'Server error. Please try again.' });
@@ -171,9 +171,12 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // ========== RESET PASSWORD ==========
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', resetLimiter, async (req, res) => {
   try {
-    const { token, password } = req.body;
+    const token = asString(req.body.token, 128);
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    if (!/^[a-f0-9]{64}$/.test(token)) return res.status(400).json({ message: 'Invalid or expired reset link.' });
+    if (password.length < 6 || password.length > 128) return res.status(400).json({ message: 'Password must be at least 6 characters' });
 
     const user = await User.findOne({
       resetPasswordToken: token,
