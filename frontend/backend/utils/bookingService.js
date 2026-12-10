@@ -126,7 +126,7 @@ const completeBooking = async (bookingId, payment, findPlan) => {
   const booking = await Booking.findOneAndUpdate(
     { _id: bookingId, status: 'pending' },
     { $set: { status: 'processing', razorpayPaymentId: payment.id } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!booking) return Booking.findById(bookingId);
 

@@ -98,7 +98,10 @@ const SIG = 'data:image/png;base64,' + Buffer.from('x'.repeat(3000)).toString('b
   r = await call('POST', `/leads/${sId}/convert`, A); check(r.status === 200 && !r.data.created, 'converting again links instead of duplicating');
   const adminLead = await Lead.create({ email: 'a@t.com', name: 'x' });
   r = await call('POST', `/leads/${adminLead._id}/convert`, A); check(r.status === 409, 'cannot convert a lead whose email is an admin');
-  r = await call('POST', '/auth/reset-password', null, { token: newClient.resetPasswordToken, password: 'mypass1' });
+  r = await call('POST', '/auth/reset-password', null, { token: newClient.resetPasswordToken, password: 'mypass123' });
+  check(r.status === 400, 'stored hash cannot be used as the link');
+  newClient.resetPasswordToken = User.hashToken('d'.repeat(64)); await newClient.save();
+  r = await call('POST', '/auth/reset-password', null, { token: 'd'.repeat(64), password: 'mypass123' });
   check(r.status === 200, 'invited client sets password via invite link');
 
   const t = templates.find(x => x.id === 'website');

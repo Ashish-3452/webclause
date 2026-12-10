@@ -110,7 +110,7 @@ export default function Register() {
         break;
       case 'password':
         if (!value) newErrors.password = 'Password is required';
-        else if (value.length < 6) newErrors.password = 'Minimum 6 characters';
+        else if (value.length < 8) newErrors.password = 'Minimum 8 characters';
         else delete newErrors.password;
         setPasswordStrength(calculateStrength(value));
         break;
@@ -137,7 +137,7 @@ export default function Register() {
     const newErrors = {};
     if (!formData.name.trim()) newErrors.name = 'Full name is required';
     if (!formData.email) newErrors.email = 'Email is required';
-    if (!formData.password || formData.password.length < 6) newErrors.password = 'Minimum 6 characters';
+    if (!formData.password || formData.password.length < 8) newErrors.password = 'Minimum 8 characters';
     if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
     
     if (Object.keys(newErrors).length > 0) {

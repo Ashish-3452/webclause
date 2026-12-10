@@ -29,7 +29,7 @@ const findOrCreateClient = async ({ name, email, phone = '', company = '' }) => 
     company,
     role: 'client',
     password: crypto.randomBytes(24).toString('hex'), // unusable until they set their own
-    resetPasswordToken: token,
+    resetPasswordToken: User.hashToken(token),
     resetPasswordExpires: Date.now() + INVITE_DAYS * 86400000,
   });
   try {
@@ -44,7 +44,7 @@ const findOrCreateClient = async ({ name, email, phone = '', company = '' }) => 
 /** Fresh set-password link for an existing client (also used to re-send an expired invite) */
 const newInviteToken = async (user) => {
   const token = crypto.randomBytes(32).toString('hex');
-  user.resetPasswordToken = token;
+  user.resetPasswordToken = User.hashToken(token);
   user.resetPasswordExpires = Date.now() + INVITE_DAYS * 86400000;
   await user.save();
   return token;

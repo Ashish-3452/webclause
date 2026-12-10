@@ -7,8 +7,33 @@ require('dotenv').config();
 const authRoutes = require('./routes/auth');
 
 const app = express();
-// Behind Hostinger's proxy: needed so req.ip is the real visitor IP (used in signature audit trail)
-app.set('trust proxy', true);
+app.disable('x-powered-by');
+// Behind Hostinger's proxies. TRUST_PROXY_HOPS = how many proxies sit in front of Node, so req.ip is the
+// visitor's real IP and a forged X-Forwarded-For header cannot dodge rate limits. Unset: trust all (old behaviour).
+const hops = parseInt(process.env.TRUST_PROXY_HOPS, 10);
+app.set('trust proxy', hops >= 0 ? hops : true);
+
+// Diagnostic (temporary): send "X-WC-IP-Probe: 1" to log how proxy headers arrive. Logs at most 5 times.
+let ipProbes = 0;
+app.use((req, res, next) => {
+  if (req.headers['x-wc-ip-probe'] === '1' && ipProbes < 5) {
+    ipProbes += 1;
+    const related = Object.keys(req.headers).filter((h) => /ip|forward|client|real|cdn|via/i.test(h)).map((h) => `${h}=${String(req.headers[h]).slice(0, 200)}`);
+    console.log('[ip-probe]', `socket=${req.socket.remoteAddress}`, `req.ip=${req.ip}`, related.join(' | '));
+  }
+  next();
+});
+
+// Security headers for API responses (pages get theirs from next.config.mjs)
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Strict-Transport-Security': 'max-age=31536000',
+  });
+  next();
+});
 app.use(cors());
 // 2mb: agreement signatures are sent as PNG images
 app.use(

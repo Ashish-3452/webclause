@@ -1,8 +1,19 @@
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 
+// Sent with every page: block clickjacking, MIME sniffing and leaking full URLs; force HTTPS for a year
+export const SECURITY_HEADERS = [
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com" "https://api.razorpay.com")' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   turbopack: {
     root: dirname(fileURLToPath(import.meta.url)),
   },
@@ -11,8 +22,13 @@ const nextConfig = {
   experimental: {
     cpus: 1,
   },
+  async headers() {
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+  },
   async redirects() {
     return [
+      // One address for search engines and Razorpay: www → webclause.com
+      { source: '/:path*', has: [{ type: 'host', value: 'www.webclause.com' }], destination: 'https://webclause.com/:path*', permanent: true },
       { source: '/privacy', destination: '/privacy-policy', permanent: true },
       { source: '/terms', destination: '/terms-and-conditions', permanent: true },
       { source: '/refund', destination: '/refund-policy', permanent: true },

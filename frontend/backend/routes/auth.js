@@ -12,6 +12,26 @@ const loginLimiter = rateLimit({ name: 'login', windowMs: 15 * 60 * 1000, max: 1
 const signupLimiter = rateLimit({ name: 'signup', windowMs: 60 * 60 * 1000, max: 10 });
 const resetLimiter = rateLimit({ name: 'reset', windowMs: 15 * 60 * 1000, max: 5 });
 
+// Per-account lock: works even if an attacker rotates IP addresses.
+// 10 wrong passwords for one email in 15 minutes locks password login for that email for 15 minutes.
+const FAIL_WINDOW = 15 * 60 * 1000;
+const MAX_FAILS = 10;
+const failures = new Map(); // email -> { count, reset }
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of failures) if (v.reset <= now) failures.delete(k);
+}, FAIL_WINDOW).unref();
+const lockedFor = (email) => {
+  const f = failures.get(email);
+  return f && f.reset > Date.now() && f.count >= MAX_FAILS ? Math.ceil((f.reset - Date.now()) / 1000) : 0;
+};
+const recordFailure = (email) => {
+  const now = Date.now();
+  const f = failures.get(email);
+  if (!f || f.reset <= now) failures.set(email, { count: 1, reset: now + FAIL_WINDOW });
+  else f.count += 1;
+};
+
 // Public OAuth client ID (not a secret). Override with GOOGLE_CLIENT_ID in .env.
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '494957170138-t7mdvkmidf1omb4lq4vatbopmrmaho4e.apps.googleusercontent.com';
 
@@ -34,7 +54,7 @@ router.post('/register', signupLimiter, async (req, res) => {
     const password = typeof req.body.password === 'string' ? req.body.password : '';
     if (name.length < 2) return res.status(400).json({ message: 'Please enter your name' });
     if (!isEmail(email)) return res.status(400).json({ message: 'Please enter a valid email address' });
-    if (password.length < 6 || password.length > 128) return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    if (password.length < 8 || password.length > 128) return res.status(400).json({ message: 'Password must be at least 8 characters' });
 
     let user = await User.findOne({ email });
     if (user) {
@@ -62,15 +82,18 @@ router.post('/login', loginLimiter, async (req, res) => {
     const password = typeof req.body.password === 'string' ? req.body.password : '';
     if (!email || !password) return res.status(400).json({ message: 'Invalid email or password' });
 
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid email or password' });
+    const wait = lockedFor(email);
+    if (wait) {
+      res.set('Retry-After', String(wait));
+      return res.status(429).json({ message: 'Too many wrong passwords for this account. Please wait 15 minutes, or use "Forgot password".' });
     }
 
-    const isMatch = await user.comparePassword(password);
-    if (!isMatch) {
+    const user = await User.findOne({ email });
+    if (!user || !(await user.comparePassword(password))) {
+      recordFailure(email);
       return res.status(400).json({ message: 'Invalid email or password' });
     }
+    failures.delete(email);
 
     const token = generateToken(user);
     res.json({
@@ -152,7 +175,7 @@ router.post('/forgot-password', resetLimiter, async (req, res) => {
     if (!user) return reply(); // don't reveal whether the email exists
 
     const token = crypto.randomBytes(32).toString('hex');
-    user.resetPasswordToken = token;
+    user.resetPasswordToken = User.hashToken(token);
     user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
     await user.save();
 
@@ -178,10 +201,10 @@ router.post('/reset-password', resetLimiter, async (req, res) => {
     const token = asString(req.body.token, 128);
     const password = typeof req.body.password === 'string' ? req.body.password : '';
     if (!/^[a-f0-9]{64}$/.test(token)) return res.status(400).json({ message: 'Invalid or expired reset link.' });
-    if (password.length < 6 || password.length > 128) return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    if (password.length < 8 || password.length > 128) return res.status(400).json({ message: 'Password must be at least 8 characters' });
 
     const user = await User.findOne({
-      resetPasswordToken: token,
+      resetPasswordToken: User.hashToken(token),
       resetPasswordExpires: { $gt: Date.now() },
     });
 

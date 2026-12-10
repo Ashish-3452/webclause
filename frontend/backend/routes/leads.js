@@ -330,7 +330,7 @@ router.post('/:id/convert', async (req, res) => {
         company: lead.company,
         role: 'client',
         password: crypto.randomBytes(24).toString('hex'), // unusable until they set their own
-        resetPasswordToken: token,
+        resetPasswordToken: User.hashToken(token),
         resetPasswordExpires: Date.now() + 7 * 86400000, // invite valid for 7 days
       });
       await user.save();

@@ -22,8 +22,8 @@ function ResetPasswordForm() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!formData.password || formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (!formData.password || formData.password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
     if (formData.password !== formData.confirmPassword) {
