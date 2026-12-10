@@ -11,6 +11,16 @@ const webhookSecret = () => env('RAZORPAY_WEBHOOK_SECRET');
 const isEnabled = () => Boolean(keyId() && keySecret());
 const isTestMode = () => keyId().startsWith('rzp_test_');
 
+let ipLogged = false;
+const logServerIp = () => {
+  if (ipLogged) return;
+  ipLogged = true;
+  fetch('https://api.ipify.org?format=json')
+    .then((r) => r.json())
+    .then((d) => console.error(`[razorpay] this server's public IP is ${d.ip}: if the Razorpay API IP whitelist is on, add this IP there`))
+    .catch(() => {});
+};
+
 const request = async (method, path, body) => {
   const res = await fetch(`https://api.razorpay.com/v1${path}`, {
     method,
@@ -32,6 +42,9 @@ const request = async (method, path, body) => {
   if (!res.ok) {
     // Log enough to diagnose (never the keys): status, Razorpay's error, or the start of a non-JSON reply
     console.error(`[razorpay] ${method} ${path} → ${res.status}`, data?.error ? JSON.stringify(data.error) : text.replace(/\s+/g, ' ').slice(0, 300), `key=${keyId().slice(0, 9)}… len=${keyId().length}/${keySecret().length}`);
+    // No Razorpay error body usually means the request was refused before reaching the API
+    // (e.g. the account's API IP whitelist). Log this server's public IP once so it can be added there.
+    if (!data?.error) logServerIp();
     const err = new Error(data?.error?.description || `Razorpay error (${res.status})`);
     err.status = res.status;
     throw err;
