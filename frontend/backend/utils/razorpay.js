@@ -1,6 +1,7 @@
 // Minimal Razorpay client using the official REST API (no SDK dependency).
 // Docs: https://razorpay.com/docs/api/orders/  &  https://razorpay.com/docs/payments/server-integration/nodejs/
 const crypto = require('crypto');
+const https = require('https');
 
 // Trimmed, and surrounding quotes removed: values pasted into a hosting panel often carry them
 const env = (name) => String(process.env[name] || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
@@ -21,32 +22,54 @@ const logServerIp = () => {
     .catch(() => {});
 };
 
-const request = async (method, path, body) => {
-  const res = await fetch(`https://api.razorpay.com/v1${path}`, {
+// Plain Node https (like Razorpay's own SDK), IPv4 only: some hosts' IPv6/fetch routes get refused upstream.
+// Returns { status, headers, text }. Replaceable in tests via module.exports._transport.
+const httpsTransport = (method, url, headers, body) =>
+  new Promise((resolve, reject) => {
+    const req = https.request(url, { method, headers: body ? { ...headers, 'Content-Length': Buffer.byteLength(body) } : headers, family: 4, timeout: 20000 }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(chunks).toString('utf8') }));
+    });
+    req.on('timeout', () => req.destroy(new Error('Razorpay request timed out')));
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+  });
+
+const pickHeaders = (h = {}) =>
+  ['server', 'content-type', 'content-length', 'via', 'x-cache', 'cf-ray', 'x-amz-cf-id', 'x-razorpay-request-id', 'request-id'].filter((k) => h[k]).map((k) => `${k}=${h[k]}`).join(' ');
+
+const request = async (method, path, payload) => {
+  const { status, headers, text } = await module.exports._transport(
     method,
-    headers: {
+    `https://api.razorpay.com/v1${path}`,
+    {
       Authorization: `Basic ${Buffer.from(`${keyId()}:${keySecret()}`).toString('base64')}`,
       'Content-Type': 'application/json',
       Accept: 'application/json',
       'User-Agent': 'webclause-server/1.0 (+https://webclause.com)',
     },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await res.text().catch(() => '');
+    payload ? JSON.stringify(payload) : undefined
+  );
   let data = {};
   try {
     data = JSON.parse(text);
   } catch {
     // not JSON: usually a firewall/proxy page between the server and Razorpay
   }
-  if (!res.ok) {
-    // Log enough to diagnose (never the keys): status, Razorpay's error, or the start of a non-JSON reply
-    console.error(`[razorpay] ${method} ${path} → ${res.status}`, data?.error ? JSON.stringify(data.error) : text.replace(/\s+/g, ' ').slice(0, 300), `key=${keyId().slice(0, 9)}… len=${keyId().length}/${keySecret().length}`);
-    // No Razorpay error body usually means the request was refused before reaching the API
-    // (e.g. the account's API IP whitelist). Log this server's public IP once so it can be added there.
+  if (status < 200 || status >= 300) {
+    // Log enough to diagnose (never the keys): status, Razorpay's error or the start of a non-JSON reply, response headers
+    console.error(
+      `[razorpay] ${method} ${path} → ${status}`,
+      data?.error ? JSON.stringify(data.error) : `body="${String(text || '').replace(/\s+/g, ' ').slice(0, 300)}"`,
+      `headers: ${pickHeaders(headers)}`,
+      `key=${keyId().slice(0, 9)}… len=${keyId().length}/${keySecret().length} node=${process.version}`
+    );
+    // No Razorpay error body usually means the request was refused before reaching the API. Log this server's public IP once.
     if (!data?.error) logServerIp();
-    const err = new Error(data?.error?.description || `Razorpay error (${res.status})`);
-    err.status = res.status;
+    const err = new Error(data?.error?.description || `Razorpay error (${status})`);
+    err.status = status;
     throw err;
   }
   return data;
@@ -79,6 +102,7 @@ const verifyWebhookSignature = (rawBody, signature) => {
 };
 
 module.exports = {
+  _transport: httpsTransport,
   keyId,
   isEnabled,
   isTestMode,
