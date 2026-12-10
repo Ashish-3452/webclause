@@ -37,7 +37,7 @@ export default function PayNowButton({ invoiceId, amount, onResult, className = 
         currency: order.currency,
         name: order.name,
         description: order.description,
-        image: `${window.location.origin}/logo.png`,
+        image: `${window.location.origin}/logo-icon.png`,
         prefill: order.prefill,
         notes: order.notes,
         theme: { color: '#00B8DB' },

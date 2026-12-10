@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 
+import Logo from '../../components/brand/Logo';
 export default function Register() {
   const [formData, setFormData] = useState({
     name: '',
@@ -186,8 +187,9 @@ export default function Register() {
         {/* Logo */}
         <div className="text-center mb-6">
           <Link href="/" className="inline-block">
-            <h1 className="text-3xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-500">
-              WebClause
+            <h1>
+              <span className="sr-only">WebClause</span>
+              <Logo variant="light" className="h-14 w-auto mx-auto" />
             </h1>
           </Link>
           <p className="text-gray-400 text-sm mt-2">Create your account. It&apos;s free!</p>

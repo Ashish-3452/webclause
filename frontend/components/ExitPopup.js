@@ -1,6 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '../context/AuthContext';
+
+// Pages where a "free consultation" popup makes no sense
+const HIDDEN_ON = ['/admin', '/dashboard', '/login', '/register', '/forgot-password', '/reset-password'];
 
 export default function ExitPopup() {
   const [show, setShow] = useState(false);
@@ -10,7 +15,13 @@ export default function ExitPopup() {
   const [loading, setLoading] = useState(false);
   const [animateIn, setAnimateIn] = useState(false);
 
+  const { user, loading: authLoading } = useAuth();
+  const pathname = usePathname() || '';
+  // Only for visitors who are not signed in, and only on public marketing pages
+  const eligible = !authLoading && !user && !HIDDEN_ON.some((p) => pathname.startsWith(p));
+
   useEffect(() => {
+    if (!eligible) return;
     const alreadySubmitted = localStorage.getItem('exitPopupSubmitted');
     if (alreadySubmitted === 'true') return;
 
@@ -23,7 +34,7 @@ export default function ExitPopup() {
 
     document.addEventListener('mouseleave', handleMouseLeave);
     return () => document.removeEventListener('mouseleave', handleMouseLeave);
-  }, []);
+  }, [eligible]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -59,7 +70,7 @@ export default function ExitPopup() {
     setTimeout(() => setShow(false), 300);
   };
 
-  if (!show) return null;
+  if (!show || !eligible) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

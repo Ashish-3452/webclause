@@ -190,7 +190,7 @@ const notify = {
       heading: 'Client requested changes',
       body: `<p><strong>${escapeHtml(a.clientDetails.name)}</strong> requested changes to <strong>${escapeHtml(
         a.title
-      )}</strong>:</p><blockquote style="border-left:3px solid #00D4FF;padding-left:12px;color:#fff;">${escapeHtml(
+      )}</strong>:</p><blockquote style="border-left:3px solid #6366f1;padding-left:12px;color:#111827;">${escapeHtml(
         a.changeRequest
       ).replace(/\n/g, '<br/>')}</blockquote>`,
       ctaText: 'Open agreement',
@@ -203,7 +203,7 @@ const notify = {
       heading: 'Agreement declined',
       body: `<p><strong>${escapeHtml(a.clientDetails.name)}</strong> declined <strong>${escapeHtml(a.title)}</strong>.</p>${
         a.declineReason
-          ? `<p>Reason:</p><blockquote style="border-left:3px solid #ef4444;padding-left:12px;color:#fff;">${escapeHtml(
+          ? `<p>Reason:</p><blockquote style="border-left:3px solid #ef4444;padding-left:12px;color:#111827;">${escapeHtml(
               a.declineReason
             )}</blockquote>`
           : ''

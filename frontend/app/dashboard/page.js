@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [projects, setProjects] = useState([]);
   const [agreements, setAgreements] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [tickets, setTickets] = useState([]);
   const [fetching, setFetching] = useState(true);
 
   // Not logged in → login. Admins have their own dashboard (otherwise this page spins forever).
@@ -36,10 +37,11 @@ export default function Dashboard() {
         const token = localStorage.getItem('token');
         const headers = { 'Authorization': `Bearer ${token}` };
 
-        const [projRes, agreeRes, invRes] = await Promise.all([
+        const [projRes, agreeRes, invRes, tickRes] = await Promise.all([
           fetch(`${API}/client/projects`, { headers }),
           fetch(`${API}/client/agreements`, { headers }),
           fetch(`${API}/client/invoices`, { headers }),
+          fetch(`${API}/tickets/mine`, { headers }),
         ]);
 
         const projData = await projRes.json();
@@ -49,6 +51,8 @@ export default function Dashboard() {
         setProjects(Array.isArray(projData) ? projData : []);
         setAgreements(Array.isArray(agreeData) ? agreeData : []);
         setInvoices(Array.isArray(invData?.invoices) ? invData.invoices : []);
+        const tickData = await tickRes.json().catch(() => ({}));
+        setTickets(Array.isArray(tickData?.tickets) ? tickData.tickets : []);
       } catch (err) {
         console.error('Error fetching client data:', err);
       } finally {
@@ -79,6 +83,24 @@ export default function Dashboard() {
           <button onClick={logout} className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded mb-8">
             Logout
           </button>
+
+          {/* ========== SUPPORT ========== */}
+          {(() => {
+            const open = tickets.filter((t) => ['open', 'in_progress', 'waiting_on_client'].includes(t.status));
+            const unread = tickets.filter((t) => t.unread).length;
+            return (
+              <Link href="/dashboard/support" className="mb-12 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 hover:border-white/20 transition-colors">
+                <div>
+                  <p className="font-semibold">Need help or a change on your website?</p>
+                  <p className="mt-1 text-sm text-gray-400">
+                    {open.length ? `${open.length} open request(s)` : 'Raise a support request and track it here.'}
+                    {unread > 0 && <span className="ml-2 rounded-full bg-cyan-500/20 px-2 py-0.5 text-xs font-semibold text-cyan-300">{unread} new repl{unread > 1 ? 'ies' : 'y'}</span>}
+                  </p>
+                </div>
+                <span className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-4 py-2.5 text-sm font-semibold text-black">Support</span>
+              </Link>
+            );
+          })()}
 
           {/* ========== PROJECTS SECTION ========== */}
           <section className="mb-12">

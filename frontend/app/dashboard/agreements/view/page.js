@@ -11,6 +11,7 @@ import SignaturePad from '../../../../components/agreements/SignaturePad';
 import { btn, input, card, Field, Modal, Toast, Spinner } from '../../../../components/agreements/ui';
 import { formatINR, formatDate, apiError, AWAITING_CLIENT } from '../../../../lib/agreements';
 
+import Logo from '../../../../components/brand/Logo';
 function AgreementContent() {
   const id = useSearchParams().get('id');
   const router = useRouter();
@@ -106,6 +107,10 @@ function AgreementContent() {
         {/* Top bar */}
         <div className="no-print flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
+            <Link href="/" aria-label="WebClause home" className="inline-block mb-5">
+              <Logo variant="light" className="h-9 w-auto" />
+            </Link>
+            <br />
             <Link href="/dashboard" className="text-sm text-gray-400 hover:text-white">← My dashboard</Link>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">{a.title}</h1>
             <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-400">

@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import api from '../../utils/api';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 
+import Logo from '../../components/brand/Logo';
 // Sidebar navigation items
 const sidebarItems = [
   {
@@ -13,6 +15,15 @@ const sidebarItems = [
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+      </svg>
+    ),
+  },
+  {
+    label: 'Revenue',
+    href: '/admin/revenue',
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3v18h18M7 15l4-4 3 3 6-6" />
       </svg>
     ),
   },
@@ -53,6 +64,15 @@ const sidebarItems = [
     ),
   },
   {
+    label: 'Support',
+    href: '/admin/support',
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+      </svg>
+    ),
+  },
+  {
     label: 'CMS',
     href: '/admin/cms',
     icon: (
@@ -86,6 +106,17 @@ export default function AdminLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout } = useAuth();
+  const [badges, setBadges] = useState({});
+
+  // Unread support tickets, refreshed on every page change
+  useEffect(() => {
+    if (user?.role !== 'admin') return;
+    const refresh = () => api.get('/tickets/summary').then((r) => setBadges({ '/admin/support': r.data.unread })).catch(() => {});
+    refresh();
+    // Pages fire this after they mark a ticket as read
+    window.addEventListener('tickets:changed', refresh);
+    return () => window.removeEventListener('tickets:changed', refresh);
+  }, [user, pathname]);
 
   // Auth check
   if (!loading && (!user || user.role !== 'admin')) {
@@ -113,14 +144,14 @@ export default function AdminLayout({ children }) {
 
       {/* ========== SIDEBAR ========== */}
       <aside
-        className={`fixed top-0 left-0 z-50 h-full w-64 bg-gray-950 border-r border-gray-800 flex flex-col transform transition-transform duration-300 lg:translate-x-0 lg:static lg:z-auto ${
+        className={`fixed top-0 left-0 z-50 h-full w-64 bg-gray-950 border-r border-gray-800 flex flex-col transform transition-transform duration-300 lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:z-auto ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Sidebar Header */}
         <div className="h-16 flex items-center justify-between px-6 border-b border-gray-800 flex-shrink-0">
-          <Link href="/admin/dashboard" className="text-xl font-bold text-white">
-            <span className="text-cyan-400">Web</span>Clause
+          <Link href="/admin/dashboard" className="flex items-center" aria-label="WebClause admin home">
+            <Logo variant="light" className="h-9 w-auto" />
           </Link>
           <button
             onClick={() => setSidebarOpen(false)}
@@ -149,7 +180,9 @@ export default function AdminLayout({ children }) {
               >
                 <span className={isActive ? 'text-cyan-400' : 'text-gray-500 group-hover:text-white'}>{item.icon}</span>
                 <span className="font-medium text-sm">{item.label}</span>
-                {isActive && (
+                {badges[item.href] > 0 ? (
+                  <span className="ml-auto min-w-[20px] rounded-full bg-cyan-500 px-1.5 py-0.5 text-center text-[11px] font-bold text-black" aria-label={`${badges[item.href]} unread`}>{badges[item.href]}</span>
+                ) : isActive && (
                   <span className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
                 )}
               </Link>

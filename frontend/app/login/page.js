@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 
+import Logo from '../../components/brand/Logo';
 export default function Login() {
   const [formData, setFormData] = useState({
     email: '',
@@ -186,8 +187,9 @@ export default function Login() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <h1 className="text-3xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">
-              WebClause
+            <h1>
+              <span className="sr-only">WebClause</span>
+              <Logo variant="light" className="h-14 w-auto mx-auto" />
             </h1>
           </Link>
           <p className="text-gray-400 text-sm mt-2">Welcome back! Sign in to your account.</p>

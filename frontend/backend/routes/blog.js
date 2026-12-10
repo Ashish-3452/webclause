@@ -3,6 +3,15 @@ const router = express.Router();
 const Blog = require('../models/Blog');
 const authMiddleware = require('../middleware/auth');
 
+// URL-safe, unique slug. Titles with no English letters (e.g. Hindi) fall back to "post".
+async function uniqueSlug(title, excludeId) {
+  const base = String(title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80) || 'post';
+  for (let n = 1; ; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    if (!(await Blog.exists({ slug, ...(excludeId ? { _id: { $ne: excludeId } } : {}) }))) return slug;
+  }
+}
+
 // GET /api/blog — पब्लिक (सिर्फ published ब्लॉग)
 router.get('/', async (req, res) => {
   try {
@@ -45,7 +54,7 @@ router.post('/', authMiddleware, async (req, res) => {
     const { title, content, excerpt, coverImage, tags, status } = req.body;
     if (!title || !content) return res.status(400).json({ message: 'Title and content are required' });
 
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const slug = await uniqueSlug(title);
     const blog = new Blog({ title, slug, content, excerpt, coverImage, tags, status: status || 'draft' });
     await blog.save();
     res.status(201).json(blog);
@@ -63,7 +72,8 @@ router.put('/:id', authMiddleware, async (req, res) => {
     if (!blog) return res.status(404).json({ message: 'Blog not found' });
 
     const { title, content, excerpt, coverImage, tags, status } = req.body;
-    if (title) { blog.title = title; blog.slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }
+    // Once a post has been published its address stays the same, so shared and indexed links keep working
+    if (title && title !== blog.title) { blog.title = title; if (blog.status !== 'published') blog.slug = await uniqueSlug(title, blog._id); }
     if (content) blog.content = content;
     if (excerpt !== undefined) blog.excerpt = excerpt;
     if (coverImage !== undefined) blog.coverImage = coverImage;

@@ -1,10 +1,13 @@
+import { SITE_URL } from '../lib/site';
+
 export default function robots() {
   return {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin/', '/dashboard/', '/api/'],
+      disallow: ['/admin', '/dashboard', '/api/', '/login', '/register', '/forgot-password', '/reset-password'],
     },
-    sitemap: 'https://webclause.com/sitemap.xml',
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

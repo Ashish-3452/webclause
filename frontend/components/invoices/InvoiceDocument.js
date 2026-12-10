@@ -1,3 +1,4 @@
+import DocumentHeader, { DocumentFooterBrand } from '../brand/DocumentHeader';
 import { formatINR, formatDate, amountInWords } from '../../lib/agreements';
 import { METHOD_LABELS, amountDue, displayStatus } from '../../lib/invoices';
 
@@ -16,20 +17,17 @@ export default function InvoiceDocument({ invoice: inv, payment = {} }) {
 
   return (
     <article className="agreement-paper relative bg-white text-gray-800 rounded-xl shadow-2xl shadow-black/30 overflow-hidden text-[13.5px] leading-relaxed">
-      <header className="bg-[#0B0C10] text-white px-8 sm:px-12 py-7 flex flex-wrap items-start justify-between gap-6">
-        <div>
-          <div className="text-2xl font-extrabold tracking-tight"><span className="text-[#00D4FF]">Web</span>Clause</div>
-          <p className="text-xs text-gray-400 mt-1 max-w-xs">{agency.address}</p>
-          <p className="text-xs text-gray-400">{agency.email} · {agency.phone}</p>
-          {agency.gstin && <p className="text-xs text-gray-400">GSTIN: {agency.gstin}</p>}
-        </div>
-        <div className="text-right text-xs space-y-0.5">
-          <p className="text-[10px] uppercase tracking-[0.2em] text-[#00D4FF] font-semibold">{isTaxInvoice ? 'Tax Invoice' : 'Invoice'}</p>
-          <p className="text-base font-bold font-mono">{inv.number}</p>
-          <p className="text-gray-400">Issued: {formatDate(inv.issueDate || inv.createdAt)}</p>
-          {inv.dueDate && <p className="text-gray-400">Due: {formatDate(inv.dueDate)}</p>}
-        </div>
-      </header>
+      <DocumentHeader
+        agency={agency}
+        title={isTaxInvoice ? 'Tax Invoice' : status === 'paid' ? 'Receipt' : 'Invoice'}
+        number={inv.number}
+        meta={[
+          ['Issued', formatDate(inv.issueDate || inv.createdAt)],
+          ['Due', status !== 'paid' && inv.dueDate && formatDate(inv.dueDate)],
+          ['Paid on', status === 'paid' && inv.paidAt && formatDate(inv.paidAt)],
+          ['Place of supply', isTaxInvoice && (c.state || (c.gstin ? `State code ${c.gstin.slice(0, 2)}` : null))],
+        ]}
+      />
 
       <div className="relative px-8 sm:px-12 py-8">
         {stamp && (
@@ -39,13 +37,13 @@ export default function InvoiceDocument({ invoice: inv, payment = {} }) {
         )}
         <div className="grid sm:grid-cols-2 gap-6">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#00a5c4] font-bold mb-1">Billed to</p>
-            <p className="font-bold text-[#0b1f4d]">{c.company || c.name}</p>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#4f46e5] font-bold mb-1">Billed to</p>
+            <p className="font-bold text-[#1e1b4b]">{c.company || c.name}</p>
             {c.company && <p className="text-xs text-gray-600">Attn: {c.name}</p>}
             {[c.address, c.email, c.phone, c.gstin && `GSTIN: ${c.gstin}`].filter(Boolean).map((l, i) => <p key={i} className="text-xs text-gray-600">{l}</p>)}
           </div>
           <div className="sm:text-right sm:pr-36">
-            {inv.title && (<><p className="text-[10px] uppercase tracking-[0.18em] text-[#00a5c4] font-bold mb-1">For</p><p className="font-semibold text-[#0b1f4d]">{inv.title}</p></>)}
+            {inv.title && (<><p className="text-[10px] uppercase tracking-[0.18em] text-[#4f46e5] font-bold mb-1">For</p><p className="font-semibold text-[#1e1b4b]">{inv.title}</p></>)}
             {inv.agreementId?.number && <p className="text-xs text-gray-600">Agreement: {inv.agreementId.number}</p>}
             {inv.projectId?.title && <p className="text-xs text-gray-600">Project: {inv.projectId.title}</p>}
           </div>
@@ -53,7 +51,7 @@ export default function InvoiceDocument({ invoice: inv, payment = {} }) {
 
         <table className="w-full border-collapse text-[13px] mt-8">
           <thead>
-            <tr className="bg-[#f1f5f9] text-left text-[11px] uppercase tracking-wide text-gray-500">
+            <tr className="bg-[#f5f7ff] text-left text-[11px] uppercase tracking-wide text-gray-500">
               <th className="p-2.5 w-8">#</th><th className="p-2.5">Description</th><th className="p-2.5 text-right">Qty</th><th className="p-2.5 text-right">Rate</th><th className="p-2.5 text-right">Amount</th>
             </tr>
           </thead>
@@ -82,7 +80,7 @@ export default function InvoiceDocument({ invoice: inv, payment = {} }) {
               </>
             )}
             {Math.abs(inv.roundOff || 0) > 0 && <Row k="Round off" v={formatINR(inv.roundOff)} />}
-            <div className="flex justify-between border-t-2 border-[#0b1f4d] pt-2 mt-2 text-base font-bold text-[#0b1f4d]"><dt>Total</dt><dd>{formatINR(inv.total)}</dd></div>
+            <div className="flex justify-between border-t-2 border-[#1e1b4b] pt-2 mt-2 text-base font-bold text-[#1e1b4b]"><dt>Total</dt><dd>{formatINR(inv.total)}</dd></div>
             {inv.amountPaid > 0 && <Row k="Paid" v={`− ${formatINR(inv.amountPaid)}`} />}
             {inv.amountPaid > 0 && (
               <div className={`flex justify-between font-bold ${due > 0 ? 'text-red-600' : 'text-emerald-600'}`}><dt>Balance due</dt><dd>{formatINR(due)}</dd></div>
@@ -93,7 +91,7 @@ export default function InvoiceDocument({ invoice: inv, payment = {} }) {
 
         {inv.payments?.length > 0 && (
           <section className="mt-8 break-inside-avoid">
-            <p className="text-[11px] uppercase tracking-wider font-bold text-[#0b1f4d] mb-2">Payments received</p>
+            <p className="text-[11px] uppercase tracking-wider font-bold text-[#1e1b4b] mb-2">Payments received</p>
             <table className="w-full text-[12.5px]">
               <tbody>
                 {inv.payments.map((p) => (
@@ -111,7 +109,7 @@ export default function InvoiceDocument({ invoice: inv, payment = {} }) {
 
         {due > 0 && inv.status !== 'cancelled' && (upiId || bank) && (
           <section className="mt-8 rounded-lg border border-gray-200 bg-[#f8fafc] p-4 break-inside-avoid">
-            <p className="text-[11px] uppercase tracking-wider font-bold text-[#0b1f4d] mb-1">How to pay</p>
+            <p className="text-[11px] uppercase tracking-wider font-bold text-[#1e1b4b] mb-1">How to pay</p>
             {payment.online && <p className="text-xs text-gray-600">Pay online from your WebClause client portal (UPI, cards, net banking).</p>}
             {upiId && <p className="text-xs text-gray-700">UPI: <span className="font-mono font-semibold">{upiId}</span></p>}
             {bank && <p className="text-xs text-gray-700 whitespace-pre-line">Bank: {bank}</p>}
@@ -120,8 +118,9 @@ export default function InvoiceDocument({ invoice: inv, payment = {} }) {
         )}
 
         {inv.notes && <p className="mt-6 text-xs text-gray-600 whitespace-pre-line">{inv.notes}</p>}
-        <footer className="mt-10 pt-4 border-t border-gray-200 text-[10.5px] text-gray-500">
-          This is a computer-generated {isTaxInvoice ? 'tax invoice' : 'invoice'} and does not require a physical signature. · {agency.website}
+        <footer className="mt-10 pt-4 border-t border-gray-200 text-[10.5px] text-gray-500 flex flex-wrap items-center justify-between gap-2">
+          <DocumentFooterBrand agency={agency} />
+          <span>This is a computer-generated {isTaxInvoice ? 'tax invoice' : 'invoice'} and does not require a physical signature.</span>
         </footer>
       </div>
     </article>

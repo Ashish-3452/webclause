@@ -12,6 +12,7 @@ import { btn, card, Toast, Spinner } from '../../../../components/agreements/ui'
 import { formatINR, formatDate } from '../../../../lib/agreements';
 import { OPEN_STATUSES, amountDue, dueLabel, displayStatus } from '../../../../lib/invoices';
 
+import Logo from '../../../../components/brand/Logo';
 function ClientInvoice() {
   const id = useSearchParams().get('id');
   const router = useRouter();
@@ -81,6 +82,10 @@ function ClientInvoice() {
       <div className="relative max-w-6xl mx-auto px-4 py-8 sm:py-12">
         <div className="no-print flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
+            <Link href="/" aria-label="WebClause home" className="inline-block mb-5">
+              <Logo variant="light" className="h-9 w-auto" />
+            </Link>
+            <br />
             <Link href="/dashboard" className="text-sm text-gray-400 hover:text-white">← My dashboard</Link>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">{inv.title || 'Invoice'}</h1>
             <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-400">

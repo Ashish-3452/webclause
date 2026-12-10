@@ -40,8 +40,10 @@ router.post('/', leadLimiter, async (req, res) => {
     if (asString(b.company_website)) return res.status(201).json({ message: 'Thank you! We will get back to you shortly.' });
 
     const email = asString(b.email, 254).toLowerCase();
-    if (!isEmail(email)) return res.status(400).json({ message: 'Please enter a valid email address' });
     const phone = asString(b.phone, 20).replace(/[^\d+\-\s]/g, '');
+    // Visitors may leave an email, a phone number or both
+    if (email && !isEmail(email)) return res.status(400).json({ message: 'Please enter a valid email address' });
+    if (!email && phone.replace(/\D/g, '').length < 10) return res.status(400).json({ message: 'Please enter a valid phone number or email address' });
     const source = PUBLIC_SOURCES.includes(b.source) ? b.source : 'contact-form';
     const fields = {
       name: asString(b.name, 120),
@@ -54,23 +56,24 @@ router.post('/', leadLimiter, async (req, res) => {
 
     // Same person writing again within 60 days: update the existing open lead instead of duplicating it
     const since = new Date(Date.now() - 60 * 86400000);
-    let lead = await Lead.findOne({ email, status: { $in: OPEN_STATUSES }, createdAt: { $gte: since } }).sort({ createdAt: -1 });
+    let lead = await Lead.findOne({ ...(email ? { email } : { phone }), status: { $in: OPEN_STATUSES }, createdAt: { $gte: since } }).sort({ createdAt: -1 });
     const repeat = Boolean(lead);
     if (lead) {
       for (const [k, v] of Object.entries(fields)) if (v && (k !== 'details' || !lead.details)) lead[k] = v;
+      if (email && !lead.email) lead.email = email;
       lead.submissions = (lead.submissions || 1) + 1;
       lead.log('system', `Submitted the ${source} form again${fields.details ? `: "${fields.details.slice(0, 500)}"` : ''}`);
       // A returning lead is hot: bring it back to the top of the follow-up list
       if (!lead.followUpAt || lead.followUpAt > new Date()) lead.followUpAt = new Date();
     } else {
-      lead = new Lead({ email, source, ...fields, followUpAt: new Date() });
+      lead = new Lead({ ...(email ? { email } : {}), source, ...fields, followUpAt: new Date() });
       lead.log('system', `Lead captured from ${source}`);
     }
     await lead.save();
 
     const rows = [
       ['Name', fields.name || 'Not provided'],
-      ['Email', email],
+      ['Email', email || 'Not provided'],
       ['Phone', phone || 'Not provided'],
       ['Service', fields.service || '-'],
       ['Budget', fields.budget || '-'],
@@ -82,7 +85,7 @@ router.post('/', leadLimiter, async (req, res) => {
 
     sendMail({
       to: agency.notifyEmail,
-      subject: `${repeat ? '🔁 Returning' : '🔥 New'} lead: ${fields.name || email}`,
+      subject: `${repeat ? '🔁 Returning' : '🔥 New'} lead: ${fields.name || email || phone}`,
       heading: repeat ? 'A lead contacted you again' : 'New lead from your website',
       body: `<table style="font-size:14px">${rows}</table><p style="margin-top:16px">Reply within 1 hour to win the deal: speed matters most.</p>`,
       ctaText: 'Open in CRM',

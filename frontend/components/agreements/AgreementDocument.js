@@ -1,3 +1,4 @@
+import DocumentHeader, { DocumentFooterBrand } from '../brand/DocumentHeader';
 import { formatINR, formatDate, amountInWords, computeTotals } from '../../lib/agreements';
 
 /*
@@ -16,7 +17,7 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
   let section = 0;
   // Called as a function (not a component) so numbering follows render order
   const heading = (children) => (
-    <h2 className="text-[13px] font-bold uppercase tracking-wider text-[#0b1f4d] border-b-2 border-[#00b8db] pb-1.5 mb-3 mt-8">
+    <h2 className="text-[13px] font-bold uppercase tracking-wider text-[#1e1b4b] border-b-2 border-[#6366f1] pb-1.5 mb-3 mt-8">
       {++section}. {children}
     </h2>
   );
@@ -29,29 +30,19 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
         </div>
       )}
 
-      {/* Letterhead */}
-      <header className="bg-[#0B0C10] text-white px-8 sm:px-12 py-7 flex flex-wrap items-start justify-between gap-6">
-        <div>
-          <div className="text-2xl font-extrabold tracking-tight">
-            <span className="text-[#00D4FF]">Web</span>Clause
-          </div>
-          <p className="text-xs text-gray-400 mt-1 max-w-xs">{agency.address}</p>
-          <p className="text-xs text-gray-400">
-            {agency.email} · {agency.phone}
-          </p>
-          {agency.gstin && <p className="text-xs text-gray-400">GSTIN: {agency.gstin}</p>}
-        </div>
-        <div className="text-right text-xs space-y-0.5">
-          <p className="text-[10px] uppercase tracking-[0.2em] text-[#00D4FF] font-semibold">Service Agreement</p>
-          <p className="text-base font-bold font-mono">{a.number || 'WC-AGR-—'}</p>
-          {a.version > 1 && <p className="text-amber-300">Amendment · Version {a.version}</p>}
-          <p className="text-gray-400">Issued: {formatDate(a.sentAt || a.createdAt)}</p>
-          {a.validUntil && <p className="text-gray-400">Valid until: {formatDate(a.validUntil)}</p>}
-        </div>
-      </header>
+      <DocumentHeader
+        agency={agency}
+        title="Service Agreement"
+        number={a.number || 'WC-AGR-—'}
+        badge={a.version > 1 ? `Amendment · Version ${a.version}` : null}
+        meta={[
+          ['Issued', formatDate(a.sentAt || a.createdAt)],
+          ['Valid until', a.validUntil && formatDate(a.validUntil)],
+        ]}
+      />
 
       <div className="relative px-8 sm:px-12 py-8">
-        <h1 className="text-2xl font-bold text-[#0b1f4d] text-center">{a.title}</h1>
+        <h1 className="text-2xl font-bold text-[#1e1b4b] text-center">{a.title}</h1>
         <p className="text-center text-xs text-gray-500 mt-1">
           This Agreement is made on {formatDate(a.sentAt || a.createdAt)} between the following parties:
         </p>
@@ -76,7 +67,7 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
                 <ul className="space-y-1.5">
                   {a.deliverables.map((d, i) => (
                     <li key={i} className="flex gap-2">
-                      <span className="text-[#00a5c4] font-bold">✓</span>
+                      <span className="text-[#4f46e5] font-bold">✓</span>
                       <span>{d}</span>
                     </li>
                   ))}
@@ -112,7 +103,7 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
             {heading('Fees')}
             <table className="w-full border-collapse text-[13px]">
               <thead>
-                <tr className="bg-[#f1f5f9] text-left text-[11px] uppercase tracking-wide text-gray-500">
+                <tr className="bg-[#f5f7ff] text-left text-[11px] uppercase tracking-wide text-gray-500">
                   <th className="p-2.5 w-8">#</th>
                   <th className="p-2.5">Description</th>
                   <th className="p-2.5 text-right">Qty</th>
@@ -137,7 +128,7 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
                 <Row k="Subtotal" v={formatINR(totals.subtotal)} />
                 {totals.discount > 0 && <Row k="Discount" v={`− ${formatINR(totals.discount)}`} />}
                 {Number(a.taxRate) > 0 && <Row k={`GST @ ${a.taxRate}%`} v={formatINR(totals.taxAmount)} />}
-                <div className="flex justify-between border-t-2 border-[#0b1f4d] pt-2 mt-2 text-base font-bold text-[#0b1f4d]">
+                <div className="flex justify-between border-t-2 border-[#1e1b4b] pt-2 mt-2 text-base font-bold text-[#1e1b4b]">
                   <dt>Total</dt>
                   <dd>{formatINR(totals.total)}</dd>
                 </div>
@@ -154,7 +145,7 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
             {schedule.length > 0 && (
               <table className="w-full border-collapse text-[13px]">
                 <thead>
-                  <tr className="bg-[#f1f5f9] text-left text-[11px] uppercase tracking-wide text-gray-500">
+                  <tr className="bg-[#f5f7ff] text-left text-[11px] uppercase tracking-wide text-gray-500">
                     <th className="p-2.5">Milestone</th>
                     <th className="p-2.5">Due</th>
                     <th className="p-2.5 text-right">%</th>
@@ -186,7 +177,7 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
             <ol className="space-y-3">
               {a.terms.map((t, i) => (
                 <li key={i} className="break-inside-avoid">
-                  <p className="font-semibold text-[#0b1f4d]">
+                  <p className="font-semibold text-[#1e1b4b]">
                     {section}.{i + 1} {t.heading}
                   </p>
                   <p className="text-gray-700 whitespace-pre-line text-justify">{t.body}</p>
@@ -227,9 +218,10 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
               Document fingerprint (SHA-256): <span className="font-mono">{a.documentHash}</span>
             </p>
           )}
-          <p>
-            Ref: {a.number || a._id} {a.version > 1 ? `· v${a.version}` : ''} · {agency.website}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <DocumentFooterBrand agency={agency} />
+            <span>Ref: {a.number || a._id}{a.version > 1 ? ` · v${a.version}` : ''}</span>
+          </div>
         </footer>
       </div>
     </article>
@@ -239,8 +231,8 @@ export default function AgreementDocument({ agreement: a, agency: agencyProp, pr
 function Party({ label, name, lines }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-[#f8fafc] p-4">
-      <p className="text-[10px] uppercase tracking-[0.18em] text-[#00a5c4] font-bold mb-1">{label}</p>
-      <p className="font-bold text-[#0b1f4d]">{name || '—'}</p>
+      <p className="text-[10px] uppercase tracking-[0.18em] text-[#4f46e5] font-bold mb-1">{label}</p>
+      <p className="font-bold text-[#1e1b4b]">{name || '—'}</p>
       {lines.filter(Boolean).map((l, i) => (
         <p key={i} className="text-xs text-gray-600">
           {l}
@@ -254,7 +246,7 @@ function Fact({ label, value }) {
   return (
     <div className="rounded-lg border border-gray-200 p-3">
       <p className="text-[10px] uppercase tracking-wider text-gray-500">{label}</p>
-      <p className="font-semibold text-[#0b1f4d] mt-0.5">{value}</p>
+      <p className="font-semibold text-[#1e1b4b] mt-0.5">{value}</p>
     </div>
   );
 }
@@ -282,7 +274,7 @@ function SignatureBlock({ party, sig, fallbackName, legacySignedAt }) {
           <span className="text-xs text-gray-400 pb-2">Awaiting signature</span>
         )}
       </div>
-      <p className="font-semibold text-[#0b1f4d]">{sig?.name || fallbackName || '—'}</p>
+      <p className="font-semibold text-[#1e1b4b]">{sig?.name || fallbackName || '—'}</p>
       {sig?.designation && <p className="text-xs text-gray-600">{sig.designation}</p>}
       {(sig?.signedAt || legacySignedAt) && (
         <p className="text-[11px] text-gray-500 mt-1">

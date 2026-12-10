@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Providers from './providers';
 import FloatingButtons from '../components/FloatingButtons';
 import ExitPopup from '../components/ExitPopup';
+import { SITE_URL } from '../lib/site';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,6 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'WebClause - Professional Web Development Agency',
     template: '%s | WebClause'
@@ -24,14 +26,14 @@ export const metadata = {
   openGraph: {
     title: 'WebClause - Professional Web Development Agency',
     description: 'Custom web solutions for your business',
-    url: 'https://webclause.com/',
+    url: '/',
     siteName: 'WebClause',
     type: 'website',
     images: [
       {
-        url: 'https://webclause.com/logo.png',
-        width: 512,
-        height: 512,
+        url: '/logo.png',
+        width: 977,
+        height: 255,
         alt: 'WebClause Logo',
       },
     ],
@@ -43,8 +45,8 @@ export default function RootLayout({ children }) {
     <html lang="en" className="scroll-smooth">
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/logo.png" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/logo.png" />
+        <link rel="icon" type="image/png" sizes="256x256" href="/logo-icon.png" />
+        <link rel="apple-touch-icon" sizes="256x256" href="/logo-icon.png" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -52,8 +54,8 @@ export default function RootLayout({ children }) {
               "@context": "https://schema.org",
               "@type": "Organization",
               "name": "WebClause",
-              "url": "https://webclause.com",
-              "logo": "https://webclause.com/logo.png",
+              "url": SITE_URL,
+              "logo": `${SITE_URL}/logo.png`,
               "description": "Professional web development agency offering custom web design, development, SEO, and e-commerce solutions.",
               "email": "info@webclause.com",
               "telephone": "+917061571706",

@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 
+import Logo from '../../components/brand/Logo';
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -157,7 +158,10 @@ export default function ResetPassword() {
       <div className="relative w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <h1 className="text-3xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">WebClause</h1>
+            <h1>
+              <span className="sr-only">WebClause</span>
+              <Logo variant="light" className="h-14 w-auto mx-auto" />
+            </h1>
           </Link>
           <p className="text-gray-400 text-sm mt-2">Set your new password</p>
         </div>

@@ -31,6 +31,8 @@ app.use('/api/leads', require('./routes/leads'));
 app.use('/api/blog', require('./routes/blog'));
 app.use('/api/invoices', require('./routes/invoices'));
 app.use('/api/payments', require('./routes/payments'));
+app.use('/api/revenue', require('./routes/revenue'));
+app.use('/api/tickets', require('./routes/tickets'));
 
 mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/webclause')
   .then(() => console.log('✅ MongoDB Connected'))

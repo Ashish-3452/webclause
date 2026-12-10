@@ -17,7 +17,8 @@ try {
   process.exit(1);
 }
 
-const dev = process.env.NODE_ENV !== 'production';
+// `npm start` always serves the production build; set NODE_ENV=development to run in dev mode.
+const dev = process.env.NODE_ENV === 'development';
 const nextApp = next({ dev });
 const handle = nextApp.getRequestHandler();
 

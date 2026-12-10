@@ -33,8 +33,12 @@ export const EVENT_LABELS = {
   cancelled: 'Cancelled',
 };
 
-export const formatINR = (n) =>
-  `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+// Whole rupees show no decimals (₹30,000); paise always show two digits (₹1,067.80)
+export const formatINR = (n) => {
+  const v = Math.round(Number(n || 0) * 100) / 100;
+  const d = Number.isInteger(v) ? 0 : 2;
+  return `₹${v.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+};
 
 export const formatDate = (d, withTime = false) => {
   if (!d) return '—';

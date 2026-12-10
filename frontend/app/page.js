@@ -1,10 +1,12 @@
-import HomeClient from '../components/HomeClient';
+import HomePage from '../components/home/HomePage';
 
 export const metadata = {
-  title: 'Home – Professional Web Development Agency',
-  description: 'WebClause builds modern, high-performance websites that grow your business.',
+  title: { absolute: 'WebClause | Website Design & Development Agency in India' },
+  description:
+    'WebClause designs and builds fast, modern websites, online stores and web apps for growing businesses. Fixed written quotes, milestone payments and a client portal to track every step.',
+  alternates: { canonical: '/' },
 };
 
-export default function HomePage() {
-  return <HomeClient />;
+export default function Page() {
+  return <HomePage />;
 }
