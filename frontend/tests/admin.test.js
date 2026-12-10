@@ -1,0 +1,84 @@
+const B = require('path').join(__dirname, '..', 'backend');
+Object.assign(process.env, { MONGO_URI: 'mongodb://127.0.0.1:27017/webclause_admin_test', JWT_SECRET: 'test-secret', DISABLE_RATE_LIMIT: 'true' });
+const mails = [];
+const origWarn = console.warn, origLog = console.log;
+const capture = (...a) => { const s = a.join(' '); const m = s.match(/skipped: "(.*)"/); if (m) mails.push(m[1]); };
+console.warn = (...a) => { capture(...a); }; console.log = (...a) => { capture(...a); if (!/skipped:/.test(a.join(' '))) origLog(...a); };
+const mongoose = require(B + '/node_modules/mongoose'); const jwt = require(B + '/node_modules/jsonwebtoken');
+const app = require(B + '/index'); const User = require(B + '/models/User'); const Invoice = require(B + '/models/Invoice');
+let P = 0, F = 0; const check = (c, m) => { c ? P++ : F++; origLog((c ? '  ✓ ' : '  ✗ ') + m); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  while (mongoose.connection.readyState !== 1) await wait(100);
+  await mongoose.connection.db.dropDatabase();
+  const server = app.listen(0); const base = `http://127.0.0.1:${server.address().port}/api`;
+  const call = async (method, path, token, body) => { const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json().catch(() => null) }; };
+  const admin = await User.create({ name: 'Admin', email: 'a@t.com', password: 'secret1', role: 'admin' });
+  const A = jwt.sign({ id: admin._id, role: 'admin' }, 'test-secret');
+
+  origLog('Clients: create + invite');
+  let r = await call('POST', '/clients', A, { name: 'Ravi Kumar', email: 'Ravi@Clinic.in', phone: '9876543210', company: 'Sharma Clinic' });
+  check(r.status === 201 && r.data.email === 'ravi@clinic.in' && r.data.invitePending === true, 'client created, invite pending');
+  const cid = r.data._id;
+  await wait(50); check(mails.some((m) => /Client Portal account/.test(m)), 'invite email sent');
+  r = await call('POST', '/clients', A, { name: 'X', email: 'ravi@clinic.in' }); check(r.status === 409, 'duplicate email → 409');
+  r = await call('POST', '/clients', A, { name: 'X', email: 'a@t.com' }); check(r.status === 409, 'admin email → 409');
+  r = await call('POST', '/clients', A, { name: 'X', email: 'bad' }); check(r.status === 400, 'bad email → 400');
+  r = await call('POST', '/clients', A, { name: '', email: 'n@t.in' }); check(r.status === 400, 'no name → 400');
+  r = await call('POST', '/clients', A, { name: 'Quiet', email: 'quiet@t.in', sendInvite: false }); check(r.status === 201, 'create without invite');
+  const quiet = r.data._id;
+
+  origLog('Clients: invite → set password → login clears pending');
+  const u = await User.findById(cid);
+  r = await call('POST', '/auth/reset-password', null, { token: u.resetPasswordToken, password: 'newpass123' });
+  check(r.status === 200, 'client sets password from invite');
+  r = await call('POST', '/auth/login', null, { email: 'ravi@clinic.in', password: 'newpass123' }); check(r.status === 200 && r.data.token, 'client logs in');
+  const C = r.data.token; await wait(100);
+  r = await call('GET', '/clients', A); let ravi = r.data.find((c) => c._id === cid);
+  check(ravi.invitePending === false && ravi.lastLoginAt, 'after login: invite no longer pending, last login recorded');
+  check(r.data.find((c) => c._id === quiet).invitePending === true, 'other client still pending');
+  r = await call('POST', `/clients/${quiet}/invite`, A); check(r.status === 200 && /quiet@t.in/.test(r.data.message), 'resend invite');
+
+  origLog('Clients: edit');
+  r = await call('PUT', `/clients/${cid}`, A, { email: 'quiet@t.in' }); check(r.status === 409, 'email taken → 409');
+  r = await call('PUT', `/clients/${cid}`, A, { email: 'nope' }); check(r.status === 400, 'invalid email → 400');
+  r = await call('PUT', `/clients/${cid}`, A, { name: '' }); check(r.status === 400, 'empty name → 400');
+  r = await call('PUT', `/clients/${cid}`, A, { company: 'Sharma Clinic & Labs', email: { $ne: 1 } }); check(r.status === 400, 'operator in email → 400');
+  r = await call('PUT', `/clients/${cid}`, A, { company: 'Sharma Clinic & Labs' }); check(r.status === 200 && r.data.client.company === 'Sharma Clinic & Labs', 'company updated');
+  r = await call('PUT', `/clients/${admin._id}`, A, { name: 'Hacked' }); check(r.status === 404, 'cannot edit admin through clients API');
+  r = await call('GET', '/clients', C); check(r.status === 403, 'client cannot list clients');
+
+  origLog('Projects');
+  r = await call('POST', '/projects', A, { title: 'Clinic site', clientId: String(admin._id) }); check(r.status === 400, 'admin as client → 400');
+  r = await call('POST', '/projects', A, { title: '', clientId: cid }); check(r.status === 400, 'no title → 400');
+  r = await call('POST', '/projects', A, { title: 'Clinic site', clientId: cid, status: 'in-progress', timeline: { start: '2026-12-01', end: '' }, milestones: [{ title: 'Plan' }, { title: 'Design' }, { title: '' }, { title: 'Launch' }] });
+  check(r.status === 201 && r.data.status === 'in-progress' && r.data.milestones.length === 3 && r.data.clientId.name === 'Ravi Kumar', 'created with status, blank milestone dropped, client populated');
+  check(r.data.timeline.end === null, 'empty end date stored as null');
+  const pid = r.data._id; const ms = r.data.milestones;
+  mails.length = 0;
+  r = await call('PUT', `/projects/${pid}`, A, { milestones: ms.map((m, i) => ({ ...m, completed: i === 0 })) });
+  await wait(50);
+  check(r.status === 200 && r.data.milestones[0].completed && String(r.data.milestones[0]._id) === String(ms[0]._id), 'milestone ticked, ids kept');
+  check(mails.some((m) => /Progress update: Clinic site \(1\/3\)/.test(m)), 'client emailed about progress');
+  mails.length = 0;
+  r = await call('PUT', `/projects/${pid}`, A, { description: 'x' }); await wait(50); check(r.status === 200 && mails.length === 0, 'no email when nothing finished');
+  r = await call('PUT', `/projects/${pid}`, A, { status: 'completed', notify: false }); await wait(50); check(r.status === 200 && mails.length === 0, 'notify:false → no email');
+  r = await call('PUT', `/projects/${pid}`, A, { status: 'in-progress' }); r = await call('PUT', `/projects/${pid}`, A, { status: 'completed' }); await wait(50);
+  check(mails.some((m) => /is complete/.test(m)), 'delivery email when completed');
+  r = await call('PUT', `/projects/${pid}`, A, { status: 'bogus' }); check(r.status === 200 && r.data.status === 'completed', 'unknown status ignored');
+  r = await call('PUT', '/projects/notanid', A, { title: 'x' }); check(r.status === 404, 'bad id → 404');
+  r = await call('GET', '/projects', C); check(r.status === 403, 'client cannot list all projects');
+  r = await call('GET', '/client/projects', C); check(r.data.length === 1 && r.data[0].status === 'completed', 'client sees their project');
+
+  origLog('Client list numbers + delete protection');
+  await Invoice.create({ clientId: cid, projectId: pid, number: 'WC-INV-T-1', title: 'Advance', status: 'partially_paid', total: 10000, amountPaid: 4000, payments: [] });
+  await Invoice.create({ clientId: cid, number: 'WC-INV-T-0', title: 'Draft', status: 'draft', total: 99999, amountPaid: 0 });
+  r = await call('GET', '/clients', A); ravi = r.data.find((c) => c._id === cid);
+  check(ravi.paid === 4000 && ravi.due === 6000 && ravi.billed === 10000 && ravi.projects === 1 && ravi.activeProjects === 0, `numbers: paid ${ravi.paid}, due ${ravi.due}, drafts ignored, projects ${ravi.projects}`);
+  r = await call('DELETE', `/clients/${cid}`, A); check(r.status === 409 && /invoice/.test(r.data.message), 'client with invoices cannot be deleted: ' + r.data.message);
+  r = await call('DELETE', `/clients/${quiet}`, A); check(r.status === 200, 'client without records deleted');
+  r = await call('DELETE', `/projects/${pid}`, A); check(r.status === 200 && (await Invoice.countDocuments({ projectId: pid })) === 1, 'project deleted, its invoice kept');
+
+  origLog(`\n${P} passed, ${F} failed`);
+  await mongoose.connection.db.dropDatabase(); server.close(); await mongoose.disconnect(); process.exit(F ? 1 : 0);
+})().catch(async (e) => { origLog(e); try { await mongoose.connection.db.dropDatabase(); } catch {} process.exit(1); });

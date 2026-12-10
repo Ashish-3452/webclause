@@ -7,6 +7,7 @@ import api from '../../../../utils/api';
 import { btn, input, card, Spinner, Toast } from '../../../../components/agreements/ui';
 import { TicketStatusBadge, Conversation } from '../../../../components/support/Ticket';
 import { CATEGORY_LABELS } from '../../../../lib/tickets';
+import { useUploads, AttachPicker } from '../../../../components/support/Attachments';
 import { apiError, formatDate } from '../../../../lib/agreements';
 
 function ClientTicket() {
@@ -20,6 +21,7 @@ function ClientTicket() {
   const [sending, setSending] = useState(false);
   const [rating, setRating] = useState(0);
   const [toast, setToast] = useState(null);
+  const uploads = useUploads();
 
 
   const load = useCallback(
@@ -34,9 +36,10 @@ function ClientTicket() {
     e.preventDefault();
     setSending(true);
     try {
-      const r = await api.post(`/tickets/mine/${id}/reply`, { message: reply });
+      const r = await api.post(`/tickets/mine/${id}/reply`, { message: reply, attachments: uploads.ids });
       setData({ ...data, ticket: r.data.ticket, canReply: true });
       setReply('');
+      uploads.reset();
     } catch (err) {
       setToast({ type: 'error', message: apiError(err, 'Could not send your reply') });
     } finally {
@@ -105,9 +108,10 @@ function ClientTicket() {
         {data.canReply ? (
           <form onSubmit={send} className={`${card} mt-6 p-4 sm:p-5`}>
             <label htmlFor="reply" className="text-sm font-medium text-gray-300">{done ? 'Still need help? Reply to reopen this request' : 'Reply'}</label>
-            <textarea id="reply" required rows={4} maxLength={5000} value={reply} onChange={(e) => setReply(e.target.value)} className={`${input} mt-2 resize-y`} placeholder="Write your message…" />
+            <textarea id="reply" required={!uploads.count} rows={4} maxLength={5000} value={reply} onChange={(e) => setReply(e.target.value)} onPaste={uploads.onPaste} className={`${input} mt-2 resize-y`} placeholder="Write your message…" />
+            <AttachPicker uploads={uploads} className="mt-3" />
             <div className="mt-3 flex justify-end">
-              <button type="submit" disabled={sending || reply.trim().length < 2} className={btn.primary}>{sending ? 'Sending…' : done ? 'Reopen & send' : 'Send reply'}</button>
+              <button type="submit" disabled={sending || uploads.busy || (reply.trim().length < 2 && !uploads.count)} className={btn.primary}>{sending ? 'Sending…' : uploads.busy ? 'Uploading…' : done ? 'Reopen & send' : 'Send reply'}</button>
             </div>
           </form>
         ) : (

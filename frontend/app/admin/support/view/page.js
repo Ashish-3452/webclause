@@ -7,11 +7,12 @@ import api from '../../../../utils/api';
 import { btn, input, card, Spinner, Toast } from '../../../../components/agreements/ui';
 import { TicketStatusBadge, Conversation } from '../../../../components/support/Ticket';
 import { CATEGORY_LABELS, PRIORITY, TICKET_STATUS } from '../../../../lib/tickets';
+import { useUploads, AttachPicker } from '../../../../components/support/Attachments';
 import { apiError, formatDate } from '../../../../lib/agreements';
 
 const QUICK_REPLIES = [
   ['Looking into it', 'Thanks for letting us know. We are looking into this now and will update you here shortly.'],
-  ['Need details', 'Thanks for reaching out. Could you share the page link and a screenshot of the problem? It will help us fix it faster.'],
+  ['Need details', 'Thanks for reaching out. Could you share the page link and attach a screenshot of the problem here? It will help us fix it faster.'],
   ['Fixed', 'This is fixed now. Please check and let us know if everything looks right on your side.'],
 ];
 
@@ -35,6 +36,7 @@ function AdminTicket() {
   const [after, setAfter] = useState('waiting_on_client');
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState(null);
+  const uploads = useUploads();
 
   const load = useCallback(() => api.get(`/tickets/${id}`).then((r) => { setData(r.data); window.dispatchEvent(new Event('tickets:changed')); }).catch(() => setData(null)).finally(() => setLoading(false)), [id]);
   useEffect(() => {
@@ -45,9 +47,10 @@ function AdminTicket() {
     e.preventDefault();
     setSending(true);
     try {
-      const r = await api.post(`/tickets/${id}/reply`, { message: reply, internal, status: internal ? undefined : after });
+      const r = await api.post(`/tickets/${id}/reply`, { message: reply, internal, status: internal ? undefined : after, attachments: uploads.ids });
       setData({ ...data, ticket: r.data.ticket });
       setReply('');
+      uploads.reset();
       setToast({ type: 'success', message: internal ? 'Note saved (not visible to the client)' : 'Reply sent and emailed to the client' });
       setInternal(false);
     } catch (err) {
@@ -107,7 +110,8 @@ function AdminTicket() {
               )}
             </div>
             <label htmlFor="reply" className="sr-only">{internal ? 'Internal note' : 'Reply'}</label>
-            <textarea id="reply" required rows={5} maxLength={5000} value={reply} onChange={(e) => setReply(e.target.value)} className={`${input} mt-3 resize-y`} placeholder={internal ? 'Only your team can see this note.' : `Write to ${t.clientName.split(' ')[0] || 'the client'}…`} />
+            <textarea id="reply" required={!uploads.count} onPaste={uploads.onPaste} rows={5} maxLength={5000} value={reply} onChange={(e) => setReply(e.target.value)} className={`${input} mt-3 resize-y`} placeholder={internal ? 'Only your team can see this note.' : `Write to ${t.clientName.split(' ')[0] || 'the client'}…`} />
+            <AttachPicker uploads={uploads} className="mt-3" />
             <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
               {!internal && (
                 <label className="flex items-center gap-2 text-sm text-gray-400">
@@ -117,8 +121,8 @@ function AdminTicket() {
                   </select>
                 </label>
               )}
-              <button type="submit" disabled={sending || reply.trim().length < 2} className={internal ? btn.secondary : btn.primary}>
-                {sending ? 'Saving…' : internal ? 'Save note' : 'Send reply'}
+              <button type="submit" disabled={sending || uploads.busy || (reply.trim().length < 2 && !uploads.count)} className={internal ? btn.secondary : btn.primary}>
+                {sending ? 'Saving…' : uploads.busy ? 'Uploading…' : internal ? 'Save note' : 'Send reply'}
               </button>
             </div>
           </form>

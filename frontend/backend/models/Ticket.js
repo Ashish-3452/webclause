@@ -18,7 +18,8 @@ const messageSchema = new Schema({
   author: { type: String, enum: ['client', 'admin', 'system'], required: true },
   authorId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   authorName: { type: String, default: '' },
-  body: { type: String, required: true, maxlength: 5000 },
+  body: { type: String, default: '', maxlength: 5000 },
+  attachments: [{ _id: false, fileId: { type: Schema.Types.ObjectId, ref: 'TicketFile' }, name: String, mime: String, size: Number }],
   internal: { type: Boolean, default: false }, // admin-only note, never shown to the client
   at: { type: Date, default: Date.now },
 });
@@ -49,8 +50,8 @@ const ticketSchema = new Schema(
 
 ticketSchema.index({ status: 1, lastActivityAt: -1 });
 
-ticketSchema.methods.addMessage = function ({ author, authorId = null, authorName = '', body, internal = false }) {
-  this.messages.push({ author, authorId, authorName, body, internal, at: new Date() });
+ticketSchema.methods.addMessage = function ({ author, authorId = null, authorName = '', body, internal = false, attachments = [] }) {
+  this.messages.push({ author, authorId, authorName, body, internal, attachments, at: new Date() });
   this.lastActivityAt = new Date();
 };
 
@@ -73,7 +74,7 @@ ticketSchema.methods.toClientView = function () {
     closedAt: t.closedAt,
     messages: (t.messages || [])
       .filter((m) => !m.internal)
-      .map((m) => ({ _id: m._id, author: m.author, authorName: m.author === 'admin' ? m.authorName || 'WebClause Support' : m.authorName, body: m.body, at: m.at })),
+      .map((m) => ({ _id: m._id, author: m.author, authorName: m.author === 'admin' ? m.authorName || 'WebClause Support' : m.authorName, body: m.body, attachments: m.attachments || [], at: m.at })),
   };
 };
 

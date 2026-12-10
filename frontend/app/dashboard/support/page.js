@@ -9,6 +9,7 @@ import { TicketStatusBadge } from '../../../components/support/Ticket';
 import { CATEGORY_LABELS, ACTIVE, timeAgo } from '../../../lib/tickets';
 import { apiError } from '../../../lib/agreements';
 import { PortalHeading } from '../../../components/portal/PortalShell';
+import { useUploads, AttachPicker } from '../../../components/support/Attachments';
 
 const PRIORITY_CHOICES = [
   ['normal', 'Normal'],
@@ -52,6 +53,7 @@ export default function ClientSupport() {
   const [form, setForm] = useState({ subject: '', category: 'general', priority: 'normal', projectId: '', message: '' });
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState(null);
+  const uploads = useUploads();
 
   useEffect(() => {
     api.get('/tickets/mine').then((r) => {
@@ -67,7 +69,7 @@ export default function ClientSupport() {
     e.preventDefault();
     setSending(true);
     try {
-      const r = await api.post('/tickets', form);
+      const r = await api.post('/tickets', { ...form, attachments: uploads.ids });
       router.push(`/dashboard/support/view?id=${r.data.ticket._id}&new=1`);
     } catch (err) {
       setToast({ type: 'error', message: apiError(err, 'Could not send your request') });
@@ -113,11 +115,12 @@ export default function ClientSupport() {
               </select>
             </Field>
           )}
-          <Field label="Details *" hint="Which page, what you expected and what happened. Paste links to screenshots (Google Drive etc.) if you have them.">
-            <textarea required rows={6} maxLength={5000} value={form.message} onChange={set('message')} className={`${input} resize-y`} />
+          <Field label="Details *" hint="Which page, what you expected and what happened.">
+            <textarea required={!uploads.count} rows={6} maxLength={5000} value={form.message} onChange={set('message')} onPaste={uploads.onPaste} className={`${input} resize-y`} />
           </Field>
+          <AttachPicker uploads={uploads} />
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={sending} className={btn.primary}>{sending ? 'Sending…' : 'Send request'}</button>
+            <button type="submit" disabled={sending || uploads.busy} className={btn.primary}>{sending ? 'Sending…' : uploads.busy ? 'Uploading…' : 'Send request'}</button>
             {tickets.length > 0 && <button type="button" onClick={() => setShowForm(false)} className={btn.secondary}>Cancel</button>}
           </div>
           {form.priority === 'urgent' && <p className="text-xs text-amber-300">If your website is down, please also call or WhatsApp us so we can act right away.</p>}

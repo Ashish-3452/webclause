@@ -1,6 +1,7 @@
 'use client';
 
 import { TICKET_STATUS, timeAgo } from '../../lib/tickets';
+import { MessageFiles } from './Attachments';
 
 export function TicketStatusBadge({ status, audience = 'admin' }) {
   const s = TICKET_STATUS[status] || TICKET_STATUS.open;
@@ -30,7 +31,8 @@ export function Conversation({ messages = [], me }) {
                 {m.internal && <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">Internal note</span>}
                 <time dateTime={m.at} title={new Date(m.at).toLocaleString('en-IN')}>{timeAgo(m.at)}</time>
               </p>
-              <p className="mt-1.5 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-gray-100">{m.body}</p>
+              {m.body && <p className="mt-1.5 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-gray-100">{m.body}</p>}
+              <MessageFiles files={m.attachments} />
             </div>
           </li>
         );
