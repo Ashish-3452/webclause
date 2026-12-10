@@ -2,9 +2,11 @@
 // Docs: https://razorpay.com/docs/api/orders/  &  https://razorpay.com/docs/payments/server-integration/nodejs/
 const crypto = require('crypto');
 
-const keyId = () => process.env.RAZORPAY_KEY_ID || '';
-const keySecret = () => process.env.RAZORPAY_KEY_SECRET || '';
-const webhookSecret = () => process.env.RAZORPAY_WEBHOOK_SECRET || '';
+// Trimmed, and surrounding quotes removed: values pasted into a hosting panel often carry them
+const env = (name) => String(process.env[name] || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+const keyId = () => env('RAZORPAY_KEY_ID');
+const keySecret = () => env('RAZORPAY_KEY_SECRET');
+const webhookSecret = () => env('RAZORPAY_WEBHOOK_SECRET');
 
 const isEnabled = () => Boolean(keyId() && keySecret());
 const isTestMode = () => keyId().startsWith('rzp_test_');
@@ -15,11 +17,21 @@ const request = async (method, path, body) => {
     headers: {
       Authorization: `Basic ${Buffer.from(`${keyId()}:${keySecret()}`).toString('base64')}`,
       'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'User-Agent': 'webclause-server/1.0 (+https://webclause.com)',
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await res.json().catch(() => ({}));
+  const text = await res.text().catch(() => '');
+  let data = {};
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // not JSON: usually a firewall/proxy page between the server and Razorpay
+  }
   if (!res.ok) {
+    // Log enough to diagnose (never the keys): status, Razorpay's error, or the start of a non-JSON reply
+    console.error(`[razorpay] ${method} ${path} → ${res.status}`, data?.error ? JSON.stringify(data.error) : text.replace(/\s+/g, ' ').slice(0, 300), `key=${keyId().slice(0, 9)}… len=${keyId().length}/${keySecret().length}`);
     const err = new Error(data?.error?.description || `Razorpay error (${res.status})`);
     err.status = res.status;
     throw err;
