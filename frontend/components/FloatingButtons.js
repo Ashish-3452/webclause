@@ -4,8 +4,8 @@ import { usePathname } from 'next/navigation';
 
 export default function FloatingButtons() {
   const pathname = usePathname() || '';
-  // The admin panel is for the team, not for visitors
-  if (pathname.startsWith('/admin')) return null;
+  // The admin panel is for the team, and the client portal has its own Support section
+  if (pathname.startsWith('/admin') || pathname.startsWith('/dashboard')) return null;
 
   const phoneNumber = '917061571706';
   const whatsappNumber = '917061571706';

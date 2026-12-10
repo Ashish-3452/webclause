@@ -64,7 +64,7 @@ function ResetPasswordForm() {
         </div>
         <h2 className="text-xl font-bold text-white mb-2">Invalid Link</h2>
         <p className="text-gray-400 text-sm mb-6">This password reset link is invalid or has expired.</p>
-        <Link href="/forgot-password" className="text-cyan-400 hover:text-cyan-300 text-sm font-medium">
+        <Link href="/forgot-password" className="text-indigo-400 hover:text-indigo-300 text-sm font-medium">
           Request a new link
         </Link>
       </div>
@@ -98,7 +98,7 @@ function ResetPasswordForm() {
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1.5">New Password</label>
               <div className="relative">
-                <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-cyan-500 transition-colors">
+                <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-indigo-500 transition-colors">
                   <span className="pl-4 text-gray-400">🔒</span>
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -117,7 +117,7 @@ function ResetPasswordForm() {
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1.5">Confirm Password</label>
               <div className="relative">
-                <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-cyan-500 transition-colors">
+                <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-indigo-500 transition-colors">
                   <span className="pl-4 text-gray-400">🔒</span>
                   <input
                     type="password"
@@ -136,7 +136,7 @@ function ResetPasswordForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-semibold rounded-xl hover:shadow-lg hover:shadow-cyan-500/25 transition-all duration-300 disabled:opacity-70"
+              className="w-full py-3 bg-gradient-to-r from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7] text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-indigo-500/25 transition-all duration-300 disabled:opacity-70"
             >
               {loading ? 'Resetting...' : 'Reset Password'}
             </button>
@@ -149,9 +149,9 @@ function ResetPasswordForm() {
 
 export default function ResetPassword() {
   return (
-    <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-gray-900 via-blue-950 to-gray-900 p-4">
+    <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-[#07080d] via-[#0d0b1f] to-[#07080d] p-4">
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 -left-32 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute top-1/4 -left-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
       </div>
 

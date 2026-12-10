@@ -3,6 +3,9 @@ const router = express.Router();
 const Invoice = require('../models/Invoice');
 const razorpay = require('../utils/razorpay');
 const { recordPayment } = require('../utils/invoiceService');
+const Booking = require('../models/Booking');
+const { completeBooking } = require('../utils/bookingService');
+const { findPlan } = require('../config/booking');
 
 /*
  * POST /api/payments/razorpay/webhook
@@ -21,8 +24,16 @@ router.post('/razorpay/webhook', async (req, res) => {
     const payment = req.body?.payload?.payment?.entity;
 
     if (event === 'payment.captured' && payment?.order_id) {
-      const inv = await Invoice.findOne({ razorpayOrderIds: payment.order_id });
-      if (!inv) {
+      // Bookings first: their advance invoice carries the same order id once it is created
+      const booking = await Booking.findOne({ razorpayOrderId: payment.order_id });
+      const inv = booking ? null : await Invoice.findOne({ razorpayOrderIds: payment.order_id });
+      if (booking) {
+        // Plan booked from the Pricing page (client may have closed the browser before the callback)
+        const done = await completeBooking(booking._id, payment, findPlan);
+        console.log(`[webhook] ${payment.id} → booking ${booking._id} (${done.status})`);
+        // Another request is still finishing it: ask Razorpay to retry later in case that request fails
+        if (done.status !== 'paid') return res.status(409).json({ message: 'Booking is being confirmed, retry later' });
+      } else if (!inv) {
         console.warn('[webhook] No invoice for order', payment.order_id);
       } else {
         const { duplicate } = await recordPayment(

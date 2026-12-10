@@ -67,11 +67,11 @@ function AdminTicket() {
   };
 
   if (loading) return <div className="flex justify-center py-24"><Spinner /></div>;
-  if (!data) return <div className="py-24 text-center"><p className="text-xl">Ticket not found</p><Link href="/admin/support" className="text-cyan-400 text-sm">← Back to support</Link></div>;
+  if (!data) return <div className="py-24 text-center"><p className="text-xl">Ticket not found</p><Link href="/admin/support" className="text-indigo-400 text-sm">← Back to support</Link></div>;
 
   const { ticket: t, client, projects, history, meta } = data;
   const wa = waLink(client?.phone);
-  const select = 'w-full rounded-xl bg-gray-950/60 border border-white/10 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500/60';
+  const select = 'w-full rounded-xl bg-gray-950/60 border border-white/10 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500/60';
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -147,7 +147,7 @@ function AdminTicket() {
             <p className="text-xs uppercase tracking-wider text-gray-500">Client</p>
             <p className="mt-2 font-semibold text-white">{client?.name || t.clientName}</p>
             {client?.company && <p className="text-gray-400">{client.company}</p>}
-            <a href={`mailto:${client?.email || t.clientEmail}`} className="mt-2 block truncate text-cyan-400 hover:underline">{client?.email || t.clientEmail}</a>
+            <a href={`mailto:${client?.email || t.clientEmail}`} className="mt-2 block truncate text-indigo-400 hover:underline">{client?.email || t.clientEmail}</a>
             {client?.phone && <a href={`tel:${client.phone}`} className="block text-gray-300 hover:underline">{client.phone}</a>}
             {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn.secondary} mt-3 w-full`}>WhatsApp client</a>}
             {projects?.length > 0 && (

@@ -1,157 +1,190 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '../../../utils/api';
+import { btn, input, Field, Modal, Toast, Spinner } from '../../../components/agreements/ui';
+import { PageHeader, StatTile, Badge, EmptyNote, table } from '../../../components/admin/kit';
+import { formatINR, formatDate, apiError } from '../../../lib/agreements';
 
-export default function AdminClients() {
-  const [clients, setClients] = useState([]);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [editClient, setEditClient] = useState(null);
+const EMPTY = { name: '', email: '', phone: '', company: '' };
+const waLink = (phone) => {
+  const d = String(phone || '').replace(/\D/g, '');
+  return d.length >= 10 ? `https://wa.me/${d.length === 10 ? `91${d}` : d}` : null;
+};
 
-  useEffect(() => {
-    fetchClients();
-  }, []);
+function ClientForm({ initial, editing, onSaved, onCancel }) {
+  const [form, setForm] = useState(initial);
+  const [invite, setInvite] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const fetchClients = async () => {
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
     try {
-      const res = await api.get('/clients');
-      setClients(res.data);
+      if (editing) await api.put(`/clients/${editing}`, form);
+      else await api.post('/clients', { ...form, sendInvite: invite });
+      onSaved(editing ? 'Client updated' : invite ? `Client added and invite emailed to ${form.email}` : 'Client added');
     } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+      setError(apiError(err, 'Could not save the client'));
+      setBusy(false);
     }
   };
-
-  const handleUpdate = async (id, data) => {
-    try {
-      await api.put(`/clients/${id}`, data);
-      fetchClients();
-      setEditClient(null);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure?')) {
-      try {
-        await api.delete(`/clients/${id}`);
-        fetchClients();
-      } catch (err) {
-        console.error(err);
-      }
-    }
-  };
-
-  const filtered = clients.filter(c =>
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    c.email.toLowerCase().includes(search.toLowerCase())
-  );
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold mb-6">Clients</h1>
-      <input
-        type="text"
-        placeholder="Search clients..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full p-3 mb-6 bg-gray-800 text-white rounded border border-gray-700"
-      />
-      {loading ? (
-        <p className="text-gray-400">Loading...</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-gray-300">
-            <thead className="bg-gray-800">
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Name *">
+          <input required maxLength={120} value={form.name} onChange={set('name')} className={input} />
+        </Field>
+        <Field label="Email *">
+          <input required type="email" maxLength={254} value={form.email} onChange={set('email')} className={input} />
+        </Field>
+        <Field label="Phone / WhatsApp">
+          <input maxLength={20} value={form.phone} onChange={set('phone')} className={input} />
+        </Field>
+        <Field label="Business name">
+          <input maxLength={120} value={form.company} onChange={set('company')} className={input} />
+        </Field>
+      </div>
+      {!editing && (
+        <label className="flex items-center gap-2 text-sm text-gray-300">
+          <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} className="h-4 w-4 accent-[#4b4ff0]" />
+          Email them a link to set their Client Portal password
+        </label>
+      )}
+      {error && <p className="rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</p>}
+      <div className="flex gap-3 pt-1">
+        <button type="submit" disabled={busy} className={btn.primary}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Add client'}</button>
+        <button type="button" onClick={onCancel} className={btn.secondary}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+export default function AdminClients() {
+  const [clients, setClients] = useState(null);
+  const [search, setSearch] = useState('');
+  const [modal, setModal] = useState(null); // { id, initial }
+  const [toast, setToast] = useState(null);
+
+  const load = useCallback(() => api.get('/clients').then((r) => setClients(Array.isArray(r.data) ? r.data : [])).catch(() => setClients([])), []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const act = async (fn, ok) => {
+    try {
+      const r = await fn();
+      setToast({ type: 'success', message: r?.data?.message || ok });
+      load();
+    } catch (err) {
+      setToast({ type: 'error', message: apiError(err) });
+    }
+  };
+
+  if (!clients) return <div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>;
+
+  const q = search.trim().toLowerCase();
+  const shown = clients.filter((c) => !q || [c.name, c.email, c.phone, c.company].some((v) => String(v || '').toLowerCase().includes(q)));
+  const totalDue = clients.reduce((s, c) => s + c.due, 0);
+  const totalPaid = clients.reduce((s, c) => s + c.paid, 0);
+
+  return (
+    <>
+      <Toast toast={toast} onClose={() => setToast(null)} />
+      <PageHeader title="Clients" text="Everyone with a Client Portal account.">
+        <button onClick={() => setModal({ id: null, initial: EMPTY })} className={btn.primary}>+ Add client</button>
+      </PageHeader>
+
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatTile label="Clients" value={clients.length} note={`${clients.filter((c) => c.activeProjects).length} with active projects`} />
+        <StatTile label="Received" value={formatINR(totalPaid)} note="All time" />
+        <StatTile label="To collect" value={formatINR(totalDue)} note={`${clients.filter((c) => c.due > 0).length} clients`} href="/admin/invoices" />
+        <StatTile label="Invites pending" value={clients.filter((c) => c.invitePending).length} note="Never signed in yet" />
+      </div>
+
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, phone or business" className={`${input} mb-4 max-w-md`} />
+
+      {shown.length ? (
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.head}>
               <tr>
-                <th className="p-3">Name</th>
-                <th className="p-3">Email</th>
-                <th className="p-3">Phone</th>
-                <th className="p-3">Company</th>
-                <th className="p-3">Actions</th>
+                <th className={table.th}>Client</th>
+                <th className={table.th}>Contact</th>
+                <th className={table.th}>Projects</th>
+                <th className={`${table.th} text-right`}>Paid</th>
+                <th className={`${table.th} text-right`}>Due</th>
+                <th className={table.th}>Status</th>
+                <th className={table.th}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((client) => (
-                <tr key={client._id} className="border-b border-gray-700">
-                  <td className="p-3">{client.name}</td>
-                  <td className="p-3">{client.email}</td>
-                  <td className="p-3">{client.phone || '-'}</td>
-                  <td className="p-3">{client.company || '-'}</td>
-                  <td className="p-3 flex gap-2">
-                    <button
-                      onClick={() => setEditClient(client)}
-                      className="bg-blue-600 px-3 py-1 rounded text-sm"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(client._id)}
-                      className="bg-red-600 px-3 py-1 rounded text-sm"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {shown.map((c) => {
+                const wa = waLink(c.phone);
+                return (
+                  <tr key={c._id} className={table.row}>
+                    <td className={table.td}>
+                      <p className="font-medium text-white">{c.name}</p>
+                      <p className="text-xs text-gray-500">{c.company || `Since ${formatDate(c.createdAt)}`}</p>
+                    </td>
+                    <td className={table.td}>
+                      <a href={`mailto:${c.email}`} className="block text-gray-300 hover:text-white">{c.email}</a>
+                      {c.phone && (wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className="text-xs text-gray-500 hover:text-emerald-300">{c.phone} · WhatsApp</a> : <span className="text-xs text-gray-500">{c.phone}</span>)}
+                    </td>
+                    <td className={`${table.td} text-gray-300`}>{c.projects ? `${c.activeProjects} active / ${c.projects}` : <span className="text-gray-600">None</span>}</td>
+                    <td className={`${table.td} text-right tabular-nums text-gray-300`}>{c.paid ? formatINR(c.paid) : '–'}</td>
+                    <td className={`${table.td} text-right tabular-nums ${c.due > 0 ? 'font-semibold text-white' : 'text-gray-600'}`}>{c.due > 0 ? formatINR(c.due) : '–'}</td>
+                    <td className={table.td}>
+                      <div className="flex flex-wrap gap-1.5">
+                        {c.invitePending && <Badge tone="amber">Invite pending</Badge>}
+                        {c.toSign > 0 && <Badge tone="brand">To sign</Badge>}
+                        {c.openTickets > 0 && <Badge tone="gray">{c.openTickets} support</Badge>}
+                        {!c.invitePending && !c.toSign && !c.openTickets && <span className="text-xs text-gray-500">{c.lastLoginAt ? `Seen ${formatDate(c.lastLoginAt)}` : '–'}</span>}
+                      </div>
+                    </td>
+                    <td className={`${table.td} whitespace-nowrap text-right`}>
+                      {c.invitePending && (
+                        <button onClick={() => act(() => api.post(`/clients/${c._id}/invite`), 'Invite sent')} className={btn.ghost}>Resend invite</button>
+                      )}
+                      <button onClick={() => setModal({ id: c._id, initial: { name: c.name, email: c.email, phone: c.phone || '', company: c.company || '' } })} className={btn.ghost}>Edit</button>
+                      <button
+                        onClick={() => window.confirm(`Delete ${c.name}'s account? This is only possible when they have no invoices, agreements or projects.`) && act(() => api.delete(`/clients/${c._id}`), 'Client removed')}
+                        className={`${btn.ghost} hover:text-red-300`}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-      )}
-
-      {/* एडिट मोडल */}
-      {editClient && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-gray-800 p-8 rounded-lg w-96">
-            <h2 className="text-xl font-bold mb-4">Edit Client</h2>
-            <input
-              type="text"
-              placeholder="Name"
-              defaultValue={editClient.name}
-              className="w-full p-3 mb-3 bg-gray-700 rounded"
-              onChange={(e) => setEditClient({ ...editClient, name: e.target.value })}
-            />
-            <input
-              type="email"
-              placeholder="Email"
-              defaultValue={editClient.email}
-              className="w-full p-3 mb-3 bg-gray-700 rounded"
-              onChange={(e) => setEditClient({ ...editClient, email: e.target.value })}
-            />
-            <input
-              type="text"
-              placeholder="Phone"
-              defaultValue={editClient.phone}
-              className="w-full p-3 mb-3 bg-gray-700 rounded"
-              onChange={(e) => setEditClient({ ...editClient, phone: e.target.value })}
-            />
-            <input
-              type="text"
-              placeholder="Company"
-              defaultValue={editClient.company}
-              className="w-full p-3 mb-3 bg-gray-700 rounded"
-              onChange={(e) => setEditClient({ ...editClient, company: e.target.value })}
-            />
-            <div className="flex gap-2 mt-4">
-              <button
-                onClick={() => handleUpdate(editClient._id, editClient)}
-                className="bg-green-600 px-4 py-2 rounded"
-              >
-                Save
-              </button>
-              <button
-                onClick={() => setEditClient(null)}
-                className="bg-gray-600 px-4 py-2 rounded"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-white/10">
+          <EmptyNote>{clients.length ? 'No clients match.' : 'No clients yet. Add one here, or convert a lead from the Leads page.'}</EmptyNote>
         </div>
       )}
-    </div>
+
+      <Modal open={Boolean(modal)} onClose={() => setModal(null)} title={modal?.id ? 'Edit client' : 'Add client'}>
+        {modal && (
+          <ClientForm
+            key={modal.id || 'new'}
+            initial={modal.initial}
+            editing={modal.id}
+            onCancel={() => setModal(null)}
+            onSaved={(message) => {
+              setModal(null);
+              setToast({ type: 'success', message });
+              load();
+            }}
+          />
+        )}
+      </Modal>
+    </>
   );
 }

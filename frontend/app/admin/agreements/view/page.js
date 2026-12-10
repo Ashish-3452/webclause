@@ -121,7 +121,7 @@ function AgreementAdminView() {
     return (
       <div className="text-center py-24">
         <p className="text-lg">Agreement not found</p>
-        <Link href="/admin/agreements" className="text-cyan-400 text-sm">← Back to agreements</Link>
+        <Link href="/admin/agreements" className="text-indigo-400 text-sm">← Back to agreements</Link>
       </div>
     );
 
@@ -218,7 +218,7 @@ function AgreementAdminView() {
                     ) : m.status === 'invoiced' && m.invoiceId ? (
                       <Link href={`/admin/invoices/view?id=${m.invoiceId}`} className="text-xs text-blue-300 shrink-0">Invoiced →</Link>
                     ) : LOCKED_STATUSES.includes(s) && m._id ? (
-                      <button disabled={busy} onClick={() => raiseInvoice(m._id)} className="text-xs px-2.5 py-1 rounded-lg border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10 shrink-0">Raise invoice</button>
+                      <button disabled={busy} onClick={() => raiseInvoice(m._id)} className="text-xs px-2.5 py-1 rounded-lg border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 shrink-0">Raise invoice</button>
                     ) : (
                       <span className="text-xs text-gray-600 shrink-0">After signing</span>
                     )}
@@ -249,7 +249,7 @@ function AgreementAdminView() {
               <ul className="space-y-1.5 text-sm">
                 {a.versions.map((v) => (
                   <li key={v._id}>
-                    <Link href={`/admin/agreements/view?id=${v._id}`} className={`flex justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5 ${v._id === a._id ? 'text-cyan-300' : 'text-gray-300'}`}>
+                    <Link href={`/admin/agreements/view?id=${v._id}`} className={`flex justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5 ${v._id === a._id ? 'text-indigo-300' : 'text-gray-300'}`}>
                       <span>v{v.version} <span className="font-mono text-xs text-gray-500">{v.number}</span></span>
                       <span className="text-xs text-gray-500">{STATUS_META[v.status]?.label}</span>
                     </Link>
@@ -266,7 +266,7 @@ function AgreementAdminView() {
               <ol className="relative border-l border-white/10 ml-1.5 space-y-4">
                 {[...a.events].reverse().map((e, i) => (
                   <li key={i} className="pl-4 relative">
-                    <span className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ${e.actor === 'client' ? 'bg-cyan-400' : e.actor === 'admin' ? 'bg-purple-400' : 'bg-gray-500'}`} />
+                    <span className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ${e.actor === 'client' ? 'bg-indigo-400' : e.actor === 'admin' ? 'bg-purple-400' : 'bg-gray-500'}`} />
                     <p className="text-sm text-gray-200">{EVENT_LABELS[e.type] || e.type}</p>
                     <p className="text-[11px] text-gray-500">
                       {formatDate(e.at, true)}

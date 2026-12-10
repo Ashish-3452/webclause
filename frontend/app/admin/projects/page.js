@@ -1,296 +1,272 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import api from '../../../utils/api';
+import { btn, input, Field, Modal, Toast, Spinner } from '../../../components/agreements/ui';
+import { PageHeader, EmptyNote } from '../../../components/admin/kit';
+import { ProjectStatusBadge, ProgressBar, projectProgress, PROJECT_STATUS } from '../../../components/portal/Rows';
+import { formatDate, toDateInput, apiError } from '../../../lib/agreements';
 
-const API = process.env.NEXT_PUBLIC_API_URL || '/api';
+const EMPTY = { title: '', clientId: '', description: '', status: 'inquiry', milestones: [], timeline: { start: '', end: '' }, notify: true };
+const TEMPLATE = ['Planning & sitemap', 'Design approval', 'Development', 'Content & testing', 'Launch'];
+const FILTERS = [['active', 'Active'], ['inquiry', 'Planning'], ['in-progress', 'In progress'], ['on-hold', 'On hold'], ['completed', 'Completed'], ['all', 'All']];
 
-export default function AdminProjects() {
-  const [projects, setProjects] = useState([]);
-  const [clients, setClients] = useState([]);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [editProject, setEditProject] = useState(null);
-  const [form, setForm] = useState({
-    title: '',
-    clientId: '',
-    description: '',
-    status: 'inquiry',
-    milestones: [],
-    timeline: { start: '', end: '' },
-  });
+const toForm = (p) => ({
+  title: p.title || '',
+  clientId: p.clientId?._id || p.clientId || '',
+  description: p.description || '',
+  status: p.status || 'inquiry',
+  milestones: (p.milestones || []).map((m) => ({ _id: m._id, title: m.title, completed: Boolean(m.completed) })),
+  timeline: { start: toDateInput(p.timeline?.start), end: toDateInput(p.timeline?.end) },
+  notify: true,
+});
 
-  const getToken = () => localStorage.getItem('token');
-
-  const fetchProjects = async () => {
-    try {
-      const res = await fetch(`${API}/projects`, {
-        headers: { 'Authorization': `Bearer ${getToken()}` },
-      });
-      if (!res.ok) throw new Error('Failed');
-      const data = await res.json();
-      setProjects(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error(err);
-      setProjects([]);
-    } finally {
-      setLoading(false);
-    }
+function ProjectForm({ initial, editing, clients, onSaved, onCancel, onDelete }) {
+  const [form, setForm] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const setMs = (list) => setForm({ ...form, milestones: list });
+  const move = (i, d) => {
+    const list = [...form.milestones];
+    [list[i], list[i + d]] = [list[i + d], list[i]];
+    setMs(list);
   };
 
-  const fetchClients = async () => {
-    try {
-      const res = await fetch(`${API}/clients`, {
-        headers: { 'Authorization': `Bearer ${getToken()}` },
-      });
-      if (!res.ok) throw new Error('Failed');
-      const data = await res.json();
-      setClients(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error(err);
-      setClients([]);
-    }
-  };
-
-  useEffect(() => {
-    fetchProjects();
-    fetchClients();
-  }, []);
-
-  const resetForm = () => {
-    setForm({
-      title: '',
-      clientId: '',
-      description: '',
-      status: 'inquiry',
-      milestones: [],
-      timeline: { start: '', end: '' },
-    });
-    setEditProject(null);
-    setShowForm(false);
-  };
-
-  // माइलस्टोन हैंडलर
-  const addMilestone = () => {
-    setForm({
-      ...form,
-      milestones: [...form.milestones, { title: '', completed: false }],
-    });
-  };
-
-  const updateMilestone = (index, value) => {
-    const updated = [...form.milestones];
-    updated[index].title = value;
-    setForm({ ...form, milestones: updated });
-  };
-
-  const toggleMilestoneCompleted = (index) => {
-    const updated = [...form.milestones];
-    updated[index].completed = !updated[index].completed;
-    setForm({ ...form, milestones: updated });
-  };
-
-  const removeMilestone = (index) => {
-    const updated = form.milestones.filter((_, i) => i !== index);
-    setForm({ ...form, milestones: updated });
-  };
-
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    setSaving(true);
+    setError('');
     try {
-      const url = editProject ? `${API}/projects/${editProject._id}` : `${API}/projects`;
-      const method = editProject ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${getToken()}`,
-        },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || `HTTP ${res.status}`);
-      }
-      fetchProjects();
-      resetForm();
+      const body = { ...form, milestones: form.milestones.filter((m) => m.title.trim()) };
+      const r = editing ? await api.put(`/projects/${editing}`, body) : await api.post('/projects', body);
+      onSaved(r.data, editing ? 'Project updated' : 'Project created');
     } catch (err) {
-      alert(err.message);
+      setError(apiError(err, 'Could not save the project'));
+      setSaving(false);
     }
   };
 
-  const handleEdit = (project) => {
-    setEditProject(project);
-    setForm({
-      title: project.title,
-      clientId: project.clientId?._id || '',
-      description: project.description || '',
-      status: project.status,
-      milestones: project.milestones || [],
-      timeline: project.timeline || { start: '', end: '' },
-    });
-    setShowForm(true);
-  };
-
-  const handleDelete = async (id) => {
-    if (window.confirm('Delete this project?')) {
-      try {
-        const res = await fetch(`${API}/projects/${id}`, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${getToken()}` },
-        });
-        if (res.ok) fetchProjects();
-      } catch (err) {
-        console.error(err);
-      }
-    }
-  };
-
-  const filtered = projects.filter(p =>
-    p.title.toLowerCase().includes(search.toLowerCase()) ||
-    (p.clientId?.name && p.clientId.name.toLowerCase().includes(search.toLowerCase()))
-  );
+  const done = form.milestones.filter((m) => m.completed).length;
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Projects</h1>
-        <button onClick={() => { resetForm(); setShowForm(true); }} className="bg-blue-600 px-4 py-2 rounded">
-          New Project
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Project title *">
+          <input required maxLength={200} value={form.title} onChange={set('title')} className={input} placeholder="e.g. Sharma Clinic website" />
+        </Field>
+        <Field label="Client *">
+          <select required value={form.clientId} onChange={set('clientId')} className={input}>
+            <option value="">Choose a client</option>
+            {clients.map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name}{c.company ? ` · ${c.company}` : ''}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <Field label="Description" hint="The client sees this in their portal.">
+        <textarea rows={2} maxLength={3000} value={form.description} onChange={set('description')} className={`${input} resize-y`} />
+      </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Field label="Status">
+          <select value={form.status} onChange={set('status')} className={input}>
+            {Object.entries(PROJECT_STATUS).map(([v, m]) => (
+              <option key={v} value={v}>{m.label}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Start date">
+          <input type="date" value={form.timeline.start} onChange={(e) => setForm({ ...form, timeline: { ...form.timeline, start: e.target.value } })} className={input} />
+        </Field>
+        <Field label="Target date">
+          <input type="date" value={form.timeline.end} onChange={(e) => setForm({ ...form, timeline: { ...form.timeline, end: e.target.value } })} className={input} />
+        </Field>
+      </div>
+
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-xs font-medium text-gray-400">Milestones {form.milestones.length > 0 && `(${done}/${form.milestones.length} done)`}</span>
+          {form.milestones.length === 0 && (
+            <button type="button" className={btn.ghost} onClick={() => setMs(TEMPLATE.map((title) => ({ title, completed: false })))}>
+              Use standard website milestones
+            </button>
+          )}
+        </div>
+        <ul className="space-y-2">
+          {form.milestones.map((m, i) => (
+            <li key={m._id || i} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={m.completed}
+                onChange={() => setMs(form.milestones.map((x, j) => (j === i ? { ...x, completed: !x.completed } : x)))}
+                className="h-4 w-4 shrink-0 accent-[#4b4ff0]"
+                aria-label={`Mark "${m.title || 'milestone'}" done`}
+              />
+              <input
+                value={m.title}
+                maxLength={200}
+                onChange={(e) => setMs(form.milestones.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
+                className={`${input} ${m.completed ? 'text-gray-500 line-through' : ''}`}
+                placeholder="Milestone"
+              />
+              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className={`${btn.ghost} disabled:opacity-30`} aria-label="Move up">↑</button>
+              <button type="button" disabled={i === form.milestones.length - 1} onClick={() => move(i, 1)} className={`${btn.ghost} disabled:opacity-30`} aria-label="Move down">↓</button>
+              <button type="button" onClick={() => setMs(form.milestones.filter((_, j) => j !== i))} className={`${btn.ghost} hover:text-red-300`} aria-label="Remove">✕</button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => setMs([...form.milestones, { title: '', completed: false }])} className={`${btn.ghost} mt-2`}>
+          + Add milestone
         </button>
       </div>
-      <input
-        type="text"
-        placeholder="Search projects..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full p-3 mb-6 bg-gray-800 text-white rounded border border-gray-700"
-      />
-      {loading ? (
-        <p className="text-gray-400">Loading...</p>
+
+      {editing && (
+        <label className="flex items-center gap-2 text-sm text-gray-300">
+          <input type="checkbox" checked={form.notify} onChange={(e) => setForm({ ...form, notify: e.target.checked })} className="h-4 w-4 accent-[#4b4ff0]" />
+          Email the client when a milestone is finished or the project is completed
+        </label>
+      )}
+
+      {error && <p className="rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</p>}
+
+      <div className="flex flex-wrap items-center gap-3 pt-2">
+        <button type="submit" disabled={saving} className={btn.primary}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create project'}</button>
+        <button type="button" onClick={onCancel} className={btn.secondary}>Cancel</button>
+        {editing && (
+          <button type="button" onClick={onDelete} className={`${btn.danger} ml-auto`}>Delete</button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+export default function AdminProjects() {
+  const [projects, setProjects] = useState(null);
+  const [clients, setClients] = useState([]);
+  const [filter, setFilter] = useState('active');
+  const [search, setSearch] = useState('');
+  const [modal, setModal] = useState(null); // { id, initial }
+  const [toast, setToast] = useState(null);
+
+  const load = useCallback(
+    () =>
+      api
+        .get('/projects')
+        .then((r) => (Array.isArray(r.data) ? r.data : []))
+        .catch(() => [])
+        .then((list) => {
+          setProjects(list);
+          return list;
+        }),
+    []
+  );
+
+  useEffect(() => {
+    load().then((list) => {
+      // Opened from the dashboard as /admin/projects?edit=<id>
+      const p = list.find((x) => x._id === new URLSearchParams(window.location.search).get('edit'));
+      if (p) setModal({ id: p._id, initial: toForm(p) });
+    });
+    api.get('/clients').then((r) => setClients(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+  }, [load]);
+
+  const close = () => {
+    setModal(null);
+    if (window.location.search) window.history.replaceState(null, '', '/admin/projects');
+  };
+
+  const saved = (p, message) => {
+    close();
+    setToast({ type: 'success', message });
+    load();
+  };
+
+  const remove = async () => {
+    if (!window.confirm('Delete this project? Its invoices and agreements are kept.')) return;
+    try {
+      await api.delete(`/projects/${modal.id}`);
+      close();
+      setToast({ type: 'success', message: 'Project deleted' });
+      load();
+    } catch (err) {
+      setToast({ type: 'error', message: apiError(err) });
+    }
+  };
+
+  if (!projects) return <div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>;
+
+  const q = search.trim().toLowerCase();
+  const shown = projects
+    .filter((p) => (filter === 'all' ? true : filter === 'active' ? p.status !== 'completed' : p.status === filter))
+    .filter((p) => !q || [p.title, p.clientId?.name, p.clientId?.company, p.clientId?.email].some((v) => String(v || '').toLowerCase().includes(q)));
+  const count = (f) => projects.filter((p) => (f === 'all' ? true : f === 'active' ? p.status !== 'completed' : p.status === f)).length;
+
+  return (
+    <>
+      <Toast toast={toast} onClose={() => setToast(null)} />
+      <PageHeader title="Projects" text="Milestones you tick here show up in the client's portal.">
+        <button onClick={() => setModal({ id: null, initial: EMPTY })} className={btn.primary}>+ New project</button>
+      </PageHeader>
+
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+          {FILTERS.map(([v, l]) => (
+            <button
+              key={v}
+              onClick={() => setFilter(v)}
+              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${filter === v ? 'bg-white/10 font-medium text-white' : 'text-gray-400 hover:text-white'}`}
+            >
+              {l} <span className="text-xs text-gray-500">{count(v)}</span>
+            </button>
+          ))}
+        </div>
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search project or client" className={`${input} max-w-xs`} />
+      </div>
+
+      {shown.length ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {shown.map((p) => {
+            const { done, total, percent } = projectProgress(p);
+            const next = p.milestones?.find((m) => !m.completed);
+            const late = p.status !== 'completed' && p.timeline?.end && new Date(p.timeline.end) < new Date();
+            return (
+              <button
+                key={p._id}
+                onClick={() => setModal({ id: p._id, initial: toForm(p) })}
+                className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left transition-colors hover:border-white/20 hover:bg-white/[0.05]"
+              >
+                <div className="flex w-full items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-white">{p.title}</span>
+                    <span className="block truncate text-xs text-gray-500">{p.clientId?.name || 'Unknown client'}{p.clientId?.company ? ` · ${p.clientId.company}` : ''}</span>
+                  </span>
+                  <ProjectStatusBadge status={p.status} />
+                </div>
+                <div className="mt-5 w-full">
+                  <ProgressBar percent={percent} label={total ? `${done}/${total} milestones` : 'No milestones yet'} />
+                </div>
+                <p className="mt-3 w-full truncate text-xs text-gray-500">
+                  {p.status === 'completed' ? 'Delivered' : next ? `Next: ${next.title}` : 'Add milestones'}
+                  {p.timeline?.end && <span className={late ? 'text-red-300' : ''}> · {late ? 'was due' : 'target'} {formatDate(p.timeline.end)}</span>}
+                </p>
+              </button>
+            );
+          })}
+        </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-gray-300">
-            <thead className="bg-gray-800">
-              <tr>
-                <th className="p-3">Title</th>
-                <th className="p-3">Client</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Timeline</th>
-                <th className="p-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((project) => (
-                <tr key={project._id} className="border-b border-gray-700">
-                  <td className="p-3">{project.title}</td>
-                  <td className="p-3">{project.clientId?.name || 'N/A'}</td>
-                  <td className="p-3">
-                    <span className={`px-2 py-1 rounded text-xs ${
-                      project.status === 'completed' ? 'bg-green-600' :
-                      project.status === 'in-progress' ? 'bg-blue-600' :
-                      project.status === 'on-hold' ? 'bg-yellow-600' : 'bg-gray-600'
-                    }`}>
-                      {project.status}
-                    </span>
-                  </td>
-                  <td className="p-3 text-sm">
-                    {project.timeline?.start ? new Date(project.timeline.start).toLocaleDateString() : '-'} —{' '}
-                    {project.timeline?.end ? new Date(project.timeline.end).toLocaleDateString() : '-'}
-                  </td>
-                  <td className="p-3 flex gap-2">
-                    <button onClick={() => handleEdit(project)} className="bg-blue-600 px-3 py-1 rounded text-sm">Edit</button>
-                    <button onClick={() => handleDelete(project._id)} className="bg-red-600 px-3 py-1 rounded text-sm">Delete</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="rounded-2xl border border-dashed border-white/10">
+          <EmptyNote>
+            {projects.length ? 'No projects match.' : <>No projects yet. Create one after the client signs, or <Link href="/admin/agreements" className="text-indigo-300">send an agreement</Link> first.</>}
+          </EmptyNote>
         </div>
       )}
 
-      {/* मोडल – नया/एडिट प्रोजेक्ट */}
-      {showForm && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-gray-800 p-8 rounded-lg w-full max-w-2xl max-h-screen overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">{editProject ? 'Edit Project' : 'New Project'}</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <input type="text" placeholder="Project Title" required
-                value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded" />
-              <select value={form.clientId} required
-                onChange={(e) => setForm({ ...form, clientId: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded">
-                <option value="">Select Client</option>
-                {clients.map((c) => (
-                  <option key={c._id} value={c._id}>{c.name}</option>
-                ))}
-              </select>
-              <textarea placeholder="Description"
-                value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded" rows="3"></textarea>
-              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full p-3 bg-gray-700 rounded">
-                <option value="inquiry">Inquiry</option>
-                <option value="in-progress">In Progress</option>
-                <option value="completed">Completed</option>
-                <option value="on-hold">On Hold</option>
-              </select>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm text-gray-400">Start Date</label>
-                  <input type="date" value={form.timeline?.start?.split('T')[0] || ''}
-                    onChange={(e) => setForm({ ...form, timeline: { ...form.timeline, start: e.target.value } })}
-                    className="w-full p-3 bg-gray-700 rounded" />
-                </div>
-                <div>
-                  <label className="text-sm text-gray-400">End Date</label>
-                  <input type="date" value={form.timeline?.end?.split('T')[0] || ''}
-                    onChange={(e) => setForm({ ...form, timeline: { ...form.timeline, end: e.target.value } })}
-                    className="w-full p-3 bg-gray-700 rounded" />
-                </div>
-              </div>
-
-              {/* माइलस्टोन सेक्शन – Completed चेकबॉक्स के साथ */}
-              <div>
-                <label className="text-sm text-gray-400 block mb-2">Milestones</label>
-                {form.milestones.map((m, index) => (
-                  <div key={index} className="flex items-center gap-2 mb-2">
-                    <input
-                      type="text"
-                      placeholder="Milestone title"
-                      value={m.title}
-                      onChange={(e) => updateMilestone(index, e.target.value)}
-                      className="flex-1 p-2 bg-gray-700 rounded"
-                    />
-                    <label className="flex items-center gap-1 text-sm text-gray-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={m.completed}
-                        onChange={() => toggleMilestoneCompleted(index)}
-                        className="w-4 h-4 accent-green-500"
-                      />
-                      Completed
-                    </label>
-                    <button type="button" onClick={() => removeMilestone(index)}
-                      className="bg-red-600 px-3 py-1 rounded text-sm">X</button>
-                  </div>
-                ))}
-                <button type="button" onClick={addMilestone}
-                  className="text-blue-400 text-sm hover:underline">+ Add Milestone</button>
-              </div>
-
-              <div className="flex gap-2 mt-4">
-                <button type="submit" className="bg-green-600 px-4 py-2 rounded">
-                  {editProject ? 'Update' : 'Create'}
-                </button>
-                <button type="button" onClick={resetForm} className="bg-gray-600 px-4 py-2 rounded">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+      <Modal open={Boolean(modal)} onClose={close} title={modal?.id ? 'Edit project' : 'New project'} wide>
+        {modal && <ProjectForm key={modal.id || 'new'} initial={modal.initial} editing={modal.id} clients={clients} onSaved={saved} onCancel={close} onDelete={remove} />}
+      </Modal>
+    </>
   );
 }

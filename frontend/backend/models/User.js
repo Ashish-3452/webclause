@@ -11,6 +11,7 @@ const userSchema = new mongoose.Schema({
   avatar: { type: String, default: '' },
   resetPasswordToken: { type: String, default: null },
   resetPasswordExpires: { type: Date, default: null },
+  lastLoginAt: { type: Date, default: null }, // set every time a session token is issued
   createdAt: { type: Date, default: Date.now },
 });
 

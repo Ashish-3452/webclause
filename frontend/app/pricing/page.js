@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Icon from '../../components/home/Icon';
 import { Reveal, Stagger, StaggerItem } from '../../components/home/Motion';
 import { SiteShell, PageHero, CtaBanner } from '../../components/site/Blocks';
+import booking from '../../backend/config/booking';
+import razorpay from '../../backend/utils/razorpay';
 import { PLANS, WHATSAPP, sectionTitle, eyebrow, card, altSection, container } from '../../components/site/ui';
 
 export const metadata = {
@@ -9,6 +11,10 @@ export const metadata = {
   description: 'Clear website packages from ₹2,500. Fixed written quote, milestone payments by UPI, card or net banking, and a GST invoice for every payment.',
   alternates: { canonical: '/pricing' },
 };
+
+export const dynamic = 'force-dynamic'; // the Book now buttons depend on .env at runtime
+
+const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 const PAYMENT_STEPS = [
   ['doc', 'Agree the scope', 'You get a written agreement with the exact price, deliverables and milestones. Nothing starts until you sign.'],
@@ -25,6 +31,7 @@ const PRICING_FAQS = [
 ];
 
 export default function PricingPage() {
+  const bookable = booking.switchedOn() && razorpay.isEnabled();
   return (
     <SiteShell>
       <PageHero
@@ -56,11 +63,18 @@ export default function PricingPage() {
                   <p className={`mt-6 text-[1.7rem] font-bold tracking-tight ${p.popular ? 'text-white' : 'text-gray-900 dark:text-white'}`}>{p.price}</p>
                   <p className="text-xs text-gray-500">One-time project price</p>
                   <Link
-                    href={`/contact?plan=${encodeURIComponent(p.name)}`}
+                    href={bookable ? `/book?plan=${encodeURIComponent(p.name)}` : `/contact?plan=${encodeURIComponent(p.name)}`}
                     className={`mt-6 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all hover:-translate-y-0.5 ${p.popular ? 'text-white bg-gradient-to-r from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7] shadow-lg shadow-indigo-500/30' : 'text-gray-900 dark:text-white border border-gray-200 dark:border-white/15 hover:border-gray-300 dark:hover:border-white/30'}`}
                   >
-                    Get a quote <Icon name="arrow" className="w-4 h-4" strokeWidth={2.2} />
+                    {bookable ? 'Book now' : 'Get a quote'} <Icon name="arrow" className="w-4 h-4" strokeWidth={2.2} />
                   </Link>
+                  {bookable && (
+                    <p className="mt-2.5 text-center text-xs leading-5 text-gray-500">
+                      {inr(booking.advanceFor(p.name))} refundable advance
+                      <br />
+                      <Link href={`/contact?plan=${encodeURIComponent(p.name)}`} className={`font-medium underline underline-offset-2 ${p.popular ? 'text-gray-300 hover:text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}>or get a free quote first</Link>
+                    </p>
+                  )}
                   <ul className={`mt-7 pt-7 border-t space-y-3 text-sm ${p.popular ? 'border-white/10' : 'border-gray-100 dark:border-white/10'}`}>
                     {p.features.map((f) => (
                       <li key={f} className={`flex items-start gap-2.5 ${p.popular ? 'text-gray-200' : 'text-gray-700 dark:text-gray-300'}`}>

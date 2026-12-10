@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 
 export const btn = {
   primary:
-    'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-black bg-gradient-to-r from-cyan-400 to-blue-500 hover:shadow-lg hover:shadow-cyan-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+    'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7] hover:shadow-lg hover:shadow-indigo-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed',
   secondary:
     'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-200 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed',
   danger:
@@ -17,7 +17,7 @@ export const btn = {
 };
 
 export const input =
-  'w-full px-3.5 py-2.5 bg-gray-950/60 border border-white/10 rounded-xl text-sm text-white placeholder-gray-500 outline-none focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/15 transition-all';
+  'w-full px-3.5 py-2.5 bg-gray-950/60 border border-white/10 rounded-xl text-sm text-white placeholder-gray-500 outline-none focus:border-indigo-500/60 focus:ring-2 focus:ring-indigo-500/15 transition-all';
 
 export const card = 'rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-sm';
 
@@ -76,5 +76,5 @@ export function Toast({ toast, onClose }) {
 }
 
 export function Spinner({ className = '' }) {
-  return <div className={`w-8 h-8 border-2 border-gray-700 border-t-cyan-400 rounded-full animate-spin ${className}`} />;
+  return <div className={`w-8 h-8 border-2 border-gray-700 border-t-indigo-400 rounded-full animate-spin ${className}`} />;
 }

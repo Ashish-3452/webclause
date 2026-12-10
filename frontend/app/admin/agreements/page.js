@@ -59,7 +59,7 @@ export default function AdminAgreements() {
     { label: 'Needs your action', value: s.needsAction ?? 0, sub: 'Countersign or review changes', accent: 'from-amber-400 to-orange-500', onClick: () => setFilter('action') },
     { label: 'Awaiting client', value: s.awaitingClient ?? 0, sub: `${formatINR(s.pipelineValue)} in pipeline`, accent: 'from-blue-400 to-indigo-500', onClick: () => setFilter('awaiting') },
     { label: 'Active contracts', value: s.active ?? 0, sub: 'Signed by both parties', accent: 'from-emerald-400 to-teal-500', onClick: () => setFilter('active') },
-    { label: 'Contracted value', value: formatINR(s.contractedValue), sub: 'Signed + active + completed', accent: 'from-cyan-400 to-blue-500' },
+    { label: 'Contracted value', value: formatINR(s.contractedValue), sub: 'Signed + active + completed', accent: 'from-[#1d7bff] to-[#7b2ff7]' },
   ];
 
   return (
@@ -100,7 +100,7 @@ export default function AdminAgreements() {
               key={f.key}
               onClick={() => setFilter(f.key)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-all ${
-                filter === f.key ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40' : 'text-gray-400 border-white/10 hover:text-white hover:border-white/20'
+                filter === f.key ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40' : 'text-gray-400 border-white/10 hover:text-white hover:border-white/20'
               }`}
             >
               {f.label}
@@ -123,7 +123,7 @@ export default function AdminAgreements() {
           <div className="flex justify-center py-20"><Spinner /></div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 px-6">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-2xl mb-4">📄</div>
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-2xl mb-4">📄</div>
             <p className="font-semibold">{data.agreements.length ? 'No agreements match this view' : 'No agreements yet'}</p>
             <p className="text-sm text-gray-500 mt-1 mb-6">Start from a ready-made template. It takes about 2 minutes.</p>
             {!data.agreements.length && <Link href="/admin/agreements/edit" className={btn.primary}>Create your first agreement</Link>}

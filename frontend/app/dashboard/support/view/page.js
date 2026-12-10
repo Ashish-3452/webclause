@@ -4,19 +4,16 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import api from '../../../../utils/api';
-import { useAuth } from '../../../../context/AuthContext';
 import { btn, input, card, Spinner, Toast } from '../../../../components/agreements/ui';
 import { TicketStatusBadge, Conversation } from '../../../../components/support/Ticket';
 import { CATEGORY_LABELS } from '../../../../lib/tickets';
 import { apiError, formatDate } from '../../../../lib/agreements';
-import Logo from '../../../../components/brand/Logo';
 
 function ClientTicket() {
   const params = useSearchParams();
   const id = params.get('id');
   const isNew = params.get('new') === '1';
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reply, setReply] = useState('');
@@ -24,17 +21,14 @@ function ClientTicket() {
   const [rating, setRating] = useState(0);
   const [toast, setToast] = useState(null);
 
-  useEffect(() => {
-    if (!authLoading && (!user || user.role !== 'client')) router.push('/login');
-  }, [authLoading, user, router]);
 
   const load = useCallback(
     () => api.get(`/tickets/mine/${id}`).then((r) => setData(r.data)).catch(() => setData(null)).finally(() => setLoading(false)),
     [id]
   );
   useEffect(() => {
-    if (id && user) load();
-  }, [id, user, load]);
+    if (id) load();
+  }, [id, load]);
 
   const send = async (e) => {
     e.preventDefault();
@@ -60,12 +54,12 @@ function ClientTicket() {
     }
   };
 
-  if (authLoading || (loading && user)) return <div className="min-h-screen bg-[#0B0C10] flex items-center justify-center"><Spinner /></div>;
+  if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>;
   if (!data)
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-white flex flex-col items-center justify-center gap-3">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-white">
         <p className="text-xl">Request not found</p>
-        <Link href="/dashboard/support" className="text-cyan-400 text-sm">← Back to support</Link>
+        <Link href="/dashboard/support" className="text-indigo-400 text-sm">← Back to support</Link>
       </div>
     );
 
@@ -73,13 +67,9 @@ function ClientTicket() {
   const done = ['resolved', 'closed'].includes(t.status);
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-white">
+    <div className="text-white">
       <Toast toast={toast} onClose={() => setToast(null)} />
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-96 bg-gradient-to-b from-indigo-500/10 to-transparent" />
-      <div className="relative max-w-3xl mx-auto px-4 py-8 sm:py-12">
-        <Link href="/" aria-label="WebClause home" className="inline-block mb-5"><Logo variant="light" className="h-9 w-auto" /></Link>
-        <br />
-        <Link href="/dashboard/support" className="text-sm text-gray-400 hover:text-white">← All requests</Link>
+      <div className="max-w-3xl mx-auto">
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight break-words">{t.subject}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-400">
           <TicketStatusBadge status={t.status} audience="client" />
@@ -121,7 +111,7 @@ function ClientTicket() {
             </div>
           </form>
         ) : (
-          <p className="mt-6 text-center text-sm text-gray-500">This request is closed. <Link href="/dashboard/support" className="text-cyan-400">Open a new request</Link> if you need more help.</p>
+          <p className="mt-6 text-center text-sm text-gray-500">This request is closed. <Link href="/dashboard/support" className="text-indigo-400">Open a new request</Link> if you need more help.</p>
         )}
       </div>
     </div>
@@ -130,7 +120,7 @@ function ClientTicket() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0B0C10]" />}>
+    <Suspense fallback={<div className="min-h-[50vh]" />}>
       <ClientTicket />
     </Suspense>
   );

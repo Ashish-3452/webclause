@@ -11,11 +11,10 @@ import SignaturePad from '../../../../components/agreements/SignaturePad';
 import { btn, input, card, Field, Modal, Toast, Spinner } from '../../../../components/agreements/ui';
 import { formatINR, formatDate, apiError, AWAITING_CLIENT } from '../../../../lib/agreements';
 
-import Logo from '../../../../components/brand/Logo';
 function AgreementContent() {
   const id = useSearchParams().get('id');
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const padRef = useRef(null);
   const signRef = useRef(null);
   const [a, setA] = useState(null);
@@ -29,9 +28,6 @@ function AgreementContent() {
   const [consent, setConsent] = useState(false);
   const [justSigned, setJustSigned] = useState(false);
 
-  useEffect(() => {
-    if (!authLoading && (!user || user.role !== 'client')) router.push('/login');
-  }, [authLoading, user, router]);
 
   useEffect(() => {
     if (!id || !user) return;
@@ -85,14 +81,14 @@ function AgreementContent() {
     }
   };
 
-  if (authLoading || (loading && user)) {
-    return <div className="min-h-screen bg-[#0B0C10] flex items-center justify-center"><Spinner /></div>;
+  if (loading) {
+    return <div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>;
   }
   if (!a) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-white flex flex-col items-center justify-center gap-3">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-white">
         <p className="text-xl">Agreement not found</p>
-        <Link href="/dashboard" className="text-cyan-400 hover:underline text-sm">← Back to dashboard</Link>
+        <Link href="/dashboard/agreements" className="text-indigo-400 hover:underline text-sm">← All agreements</Link>
       </div>
     );
   }
@@ -101,17 +97,12 @@ function AgreementContent() {
   const firstPayment = a.paymentSchedule?.[0];
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-white">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-96 bg-gradient-to-b from-cyan-500/10 to-transparent no-print" />
-      <div className="relative max-w-6xl mx-auto px-4 py-8 sm:py-12">
+    <div className="text-white">
+      <div className="max-w-6xl mx-auto">
         {/* Top bar */}
         <div className="no-print flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
-            <Link href="/" aria-label="WebClause home" className="inline-block mb-5">
-              <Logo variant="light" className="h-9 w-auto" />
-            </Link>
-            <br />
-            <Link href="/dashboard" className="text-sm text-gray-400 hover:text-white">← My dashboard</Link>
+            <Link href="/dashboard/agreements" className="text-sm text-gray-400 hover:text-white">← All agreements</Link>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">{a.title}</h1>
             <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-400">
               <StatusBadge status={a.status} />
@@ -153,7 +144,7 @@ function AgreementContent() {
             const unpaid = (a.paymentSchedule || []).find((m) => m.status === 'invoiced' && m.invoiceId);
             return unpaid && !justSigned ? (
               <Banner tone="cyan" title={`${unpaid.label}: ${formatINR(unpaid.amount)} is due`}>
-                <Link href={`/dashboard/invoices/view?id=${unpaid.invoiceId}`} className="text-cyan-300 underline">View invoice & pay →</Link>
+                <Link href={`/dashboard/invoices/view?id=${unpaid.invoiceId}`} className="text-indigo-300 underline">View invoice & pay →</Link>
               </Banner>
             ) : null;
           })()}
@@ -181,7 +172,7 @@ function AgreementContent() {
             <SignaturePad ref={padRef} />
 
             <label className="flex items-start gap-3 mt-5 cursor-pointer select-none">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 w-4 h-4 accent-cyan-400" />
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 w-4 h-4 accent-indigo-400" />
               <span className="text-sm text-gray-300">
                 I have read and agree to this agreement, including the scope, payment schedule and terms & conditions, and I am authorised to sign it on behalf of the Client. I agree that my electronic signature is legally binding.
               </span>
@@ -210,7 +201,7 @@ function AgreementContent() {
       </Modal>
 
       <Modal open={modal === 'decline'} onClose={() => setModal(null)} title="Decline agreement">
-        <p className="text-sm text-gray-400 mb-4">We are sorry to hear that. Could you tell us why? It helps us serve you better. You can also <button className="text-cyan-400 underline" onClick={() => setModal('changes')}>request changes</button> instead.</p>
+        <p className="text-sm text-gray-400 mb-4">We are sorry to hear that. Could you tell us why? It helps us serve you better. You can also <button className="text-indigo-400 underline" onClick={() => setModal('changes')}>request changes</button> instead.</p>
         <textarea rows={4} className={input} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Reason (optional)" />
         <div className="flex justify-end gap-2 mt-5">
           <button onClick={() => setModal(null)} className={btn.secondary}>Go back</button>
@@ -226,7 +217,7 @@ function AgreementContent() {
 function Banner({ tone, title, children }) {
   const tones = {
     emerald: 'border-emerald-500/30 bg-emerald-500/10',
-    cyan: 'border-cyan-500/30 bg-cyan-500/10',
+    cyan: 'border-indigo-500/30 bg-indigo-500/10',
     teal: 'border-teal-500/30 bg-teal-500/10',
     amber: 'border-amber-500/30 bg-amber-500/10',
     red: 'border-red-500/30 bg-red-500/10',
@@ -241,7 +232,7 @@ function Banner({ tone, title, children }) {
 
 export default function AgreementDetail() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0B0C10] flex items-center justify-center"><Spinner /></div>}>
+    <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>}>
       <AgreementContent />
     </Suspense>
   );

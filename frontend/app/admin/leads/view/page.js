@@ -106,7 +106,7 @@ function LeadView() {
     return (
       <div className="text-center py-24">
         <p className="text-gray-300">Lead not found</p>
-        <Link href="/admin/leads" className="text-cyan-400 text-sm">← Back to leads</Link>
+        <Link href="/admin/leads" className="text-indigo-400 text-sm">← Back to leads</Link>
       </div>
     );
 
@@ -153,7 +153,7 @@ function LeadView() {
                 disabled={busy || stage === s}
                 onClick={() => update({ status: s })}
                 className={`flex-1 min-w-[110px] px-3 py-2.5 text-xs sm:text-sm font-medium transition-colors first:rounded-l-xl last:rounded-r-xl border-r border-gray-900 last:border-0 ${
-                  stage === s ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-black' : reached ? 'bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+                  stage === s ? 'bg-gradient-to-r from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7] text-white' : reached ? 'bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 {LEAD_STATUS[s].label}
@@ -188,7 +188,7 @@ function LeadView() {
           <section className={`${card} p-5`}>
             <div className="flex flex-wrap gap-1.5 mb-3">
               {LOG_TYPES.map((t) => (
-                <button key={t} onClick={() => setLogType(t)} className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${logType === t ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-100' : 'border-white/10 text-gray-400 hover:text-white'}`}>
+                <button key={t} onClick={() => setLogType(t)} className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${logType === t ? 'border-indigo-400/60 bg-indigo-500/15 text-indigo-100' : 'border-white/10 text-gray-400 hover:text-white'}`}>
                   {ACTIVITY_META[t].icon} {ACTIVITY_META[t].label}
                 </button>
               ))}
@@ -224,7 +224,7 @@ function LeadView() {
                 const system = ['status', 'system'].includes(a.type);
                 return (
                   <li key={a._id} className="ml-5 group">
-                    <span className={`absolute -left-[9px] flex w-[18px] h-[18px] items-center justify-center rounded-full text-[10px] ${system ? 'bg-gray-800 text-gray-400' : 'bg-cyan-500/20'}`}>{ACTIVITY_META[a.type]?.icon}</span>
+                    <span className={`absolute -left-[9px] flex w-[18px] h-[18px] items-center justify-center rounded-full text-[10px] ${system ? 'bg-white/10 text-gray-400' : 'bg-indigo-500/20'}`}>{ACTIVITY_META[a.type]?.icon}</span>
                     <div className={system ? 'text-xs text-gray-500' : `${card} px-4 py-3`}>
                       {!system && <p className="text-[11px] text-gray-500 mb-1">{ACTIVITY_META[a.type]?.label}{a.by && ` · ${a.by}`}</p>}
                       <p className={system ? '' : 'text-sm text-gray-200 whitespace-pre-line'}>{a.text}</p>

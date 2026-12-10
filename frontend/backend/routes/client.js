@@ -76,7 +76,7 @@ router.get('/agreements', async (req, res) => {
   try {
     await Agreement.expireOverdue({ clientId: req.user.id });
     const agreements = await Agreement.find({ clientId: req.user.id, status: { $ne: 'draft' } })
-      .select('number title status total currency validUntil sentAt signedAt countersignedAt createdAt updatedAt version')
+      .select('number title status total currency validUntil sentAt signedAt countersignedAt createdAt updatedAt version projectId')
       .sort({ createdAt: -1 });
     res.json(agreements);
   } catch (err) {
@@ -229,7 +229,7 @@ const findOwnInvoice = async (req, res) => {
 router.get('/invoices', async (req, res) => {
   try {
     const invoices = await Invoice.find({ clientId: req.user.id, status: { $ne: 'draft' } })
-      .select('number title status total amountPaid dueDate issueDate paidAt createdAt agreementId')
+      .select('number title status total amountPaid dueDate issueDate paidAt createdAt agreementId projectId')
       .sort({ createdAt: -1 });
     res.json({ invoices, payment: paymentInfo() });
   } catch (err) {

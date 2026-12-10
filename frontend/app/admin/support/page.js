@@ -112,7 +112,7 @@ export default function AdminSupport() {
             {list.map((t) => (
               <li key={t._id}>
                 <Link href={`/admin/support/view?id=${t._id}`} className="flex items-start gap-4 px-5 py-4 hover:bg-white/[0.03] transition-colors">
-                  <span className={`mt-2 w-2 h-2 shrink-0 rounded-full ${t.unreadByAdmin ? 'bg-cyan-400' : 'bg-transparent'}`} aria-label={t.unreadByAdmin ? 'Unread' : undefined} />
+                  <span className={`mt-2 w-2 h-2 shrink-0 rounded-full ${t.unreadByAdmin ? 'bg-indigo-400' : 'bg-transparent'}`} aria-label={t.unreadByAdmin ? 'Unread' : undefined} />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className={`truncate ${t.unreadByAdmin ? 'font-semibold text-white' : 'font-medium text-gray-200'}`}>{t.subject}</span>

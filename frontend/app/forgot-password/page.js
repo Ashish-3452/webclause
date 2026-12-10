@@ -43,10 +43,10 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-gray-900 via-blue-950 to-gray-900 p-4">
+    <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-[#07080d] via-[#0d0b1f] to-[#07080d] p-4">
       {/* Background */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 -right-32 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute top-1/4 -right-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-1/4 -left-32 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
       </div>
 
@@ -75,14 +75,14 @@ export default function ForgotPassword() {
               </div>
               <h2 className="text-xl font-bold text-white mb-2">Check Your Email</h2>
               <p className="text-gray-400 text-sm mb-6">
-                We've sent a password reset link to <span className="text-cyan-400 font-medium">{email}</span>
+                We've sent a password reset link to <span className="text-indigo-400 font-medium">{email}</span>
               </p>
               <p className="text-gray-500 text-xs mb-4">
                 Didn't receive the email? Check your spam folder or try again.
               </p>
               <button
                 onClick={() => setSent(false)}
-                className="text-cyan-400 hover:text-cyan-300 text-sm font-medium transition-colors"
+                className="text-indigo-400 hover:text-indigo-300 text-sm font-medium transition-colors"
               >
                 Try a different email
               </button>
@@ -107,7 +107,7 @@ export default function ForgotPassword() {
                     Enter the email address associated with your account.
                   </p>
                   <div className="relative">
-                    <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-cyan-500 transition-colors">
+                    <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-indigo-500 transition-colors">
                       <span className="pl-4 text-gray-400">
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -129,7 +129,7 @@ export default function ForgotPassword() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="relative w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-semibold rounded-xl hover:shadow-lg hover:shadow-cyan-500/25 transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed overflow-hidden group"
+                  className="relative w-full py-3 bg-gradient-to-r from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7] text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-indigo-500/25 transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed overflow-hidden group"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
@@ -146,7 +146,7 @@ export default function ForgotPassword() {
               </form>
 
               <div className="mt-6 text-center">
-                <Link href="/login" className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-cyan-400 transition-colors">
+                <Link href="/login" className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-indigo-400 transition-colors">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                   </svg>

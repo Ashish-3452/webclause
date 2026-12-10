@@ -49,7 +49,7 @@ export default function AdminInvoices() {
     { label: 'Outstanding', value: formatINR(s.outstanding), sub: `${s.outstandingCount || 0} unpaid invoice(s)`, accent: 'from-blue-400 to-indigo-500', f: 'unpaid' },
     { label: 'Overdue', value: formatINR(s.overdue), sub: `${s.overdueCount || 0} need a reminder`, accent: 'from-red-400 to-orange-500', f: 'overdue' },
     { label: 'Collected this month', value: formatINR(s.collectedThisMonth), sub: new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' }), accent: 'from-emerald-400 to-teal-500' },
-    { label: 'Collected all-time', value: formatINR(s.collectedTotal), sub: `${s.drafts || 0} draft(s)`, accent: 'from-cyan-400 to-blue-500', f: 'paid' },
+    { label: 'Collected all-time', value: formatINR(s.collectedTotal), sub: `${s.drafts || 0} draft(s)`, accent: 'from-[#1d7bff] to-[#7b2ff7]', f: 'paid' },
   ];
 
   return (
@@ -86,7 +86,7 @@ export default function AdminInvoices() {
       <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
         <div className="flex gap-1.5 overflow-x-auto pb-1 -mb-1">
           {FILTERS.map((f) => (
-            <button key={f.key} onClick={() => setFilter(f.key)} className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-all ${filter === f.key ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40' : 'text-gray-400 border-white/10 hover:text-white hover:border-white/20'}`}>
+            <button key={f.key} onClick={() => setFilter(f.key)} className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-all ${filter === f.key ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40' : 'text-gray-400 border-white/10 hover:text-white hover:border-white/20'}`}>
               {f.label}
             </button>
           ))}

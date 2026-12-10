@@ -1,236 +1,210 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '../../context/AuthContext';
-import Header from '../../components/Header';
-import Footer from '../../components/Footer';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import StatusBadge from '../../components/agreements/StatusBadge';
-import { formatINR, formatDate, AWAITING_CLIENT } from '../../lib/agreements';
-import InvoiceStatusBadge from '../../components/invoices/InvoiceStatusBadge';
-import { OPEN_STATUSES, amountDue, dueLabel } from '../../lib/invoices';
+import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
+import { Spinner } from '../../components/agreements/ui';
+import { PortalHeading, EmptyState } from '../../components/portal/PortalShell';
+import { ProjectCard, InvoiceRow, AgreementRow, fetchList } from '../../components/portal/Rows';
+import { formatINR, AWAITING_CLIENT } from '../../lib/agreements';
+import { OPEN_STATUSES, amountDue, isOverdue } from '../../lib/invoices';
 
-const API = process.env.NEXT_PUBLIC_API_URL || '/api';
+const OPEN_TICKETS = ['open', 'in_progress', 'waiting_on_client'];
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
+
+function SectionHead({ title, href, count }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h2 className="text-lg font-semibold text-white">{title}</h2>
+      {href && count > 0 && (
+        <Link href={href} className="text-sm font-medium text-indigo-300 hover:text-white">
+          View all{count > 3 ? ` (${count})` : ''} →
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, note, tone = '' }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <p className="text-xs font-medium uppercase tracking-wider text-gray-500">{label}</p>
+      <p className={`mt-2 text-2xl font-bold tracking-tight tabular-nums ${tone || 'text-white'}`}>{value}</p>
+      {note && <p className="mt-1 text-xs text-gray-500">{note}</p>}
+    </div>
+  );
+}
+
+function ActionCard({ href, title, text, cta, tone }) {
+  const tones = {
+    brand: 'border-indigo-400/30 bg-indigo-500/[0.08] hover:border-indigo-400/60',
+    danger: 'border-red-400/30 bg-red-500/[0.07] hover:border-red-400/60',
+  };
+  return (
+    <Link href={href} className={`group flex items-center justify-between gap-4 rounded-2xl border p-4 sm:p-5 transition-all ${tones[tone] || tones.brand}`}>
+      <div className="min-w-0">
+        <p className="font-semibold text-white">{title}</p>
+        <p className="mt-0.5 text-sm text-gray-400">{text}</p>
+      </div>
+      <span className="shrink-0 text-sm font-semibold text-white">{cta} →</span>
+    </Link>
+  );
+}
 
 export default function Dashboard() {
-  const { user, loading: authLoading, logout } = useAuth();
-  const router = useRouter();
-  const [projects, setProjects] = useState([]);
-  const [agreements, setAgreements] = useState([]);
-  const [invoices, setInvoices] = useState([]);
-  const [tickets, setTickets] = useState([]);
-  const [fetching, setFetching] = useState(true);
+  const { user } = useAuth();
+  const [data, setData] = useState(null);
 
-  // Not logged in → login. Admins have their own dashboard (otherwise this page spins forever).
   useEffect(() => {
-    if (!authLoading && !user) router.push('/login');
-    else if (!authLoading && user?.role === 'admin') router.push('/admin/dashboard');
-  }, [user, authLoading, router]);
-
-  // क्लाइंट का डेटा लोड करें
-  useEffect(() => {
-    if (!user || user.role !== 'client') return;
-
-    const fetchData = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const headers = { 'Authorization': `Bearer ${token}` };
-
-        const [projRes, agreeRes, invRes, tickRes] = await Promise.all([
-          fetch(`${API}/client/projects`, { headers }),
-          fetch(`${API}/client/agreements`, { headers }),
-          fetch(`${API}/client/invoices`, { headers }),
-          fetch(`${API}/tickets/mine`, { headers }),
-        ]);
-
-        const projData = await projRes.json();
-        const agreeData = await agreeRes.json();
-        const invData = await invRes.json().catch(() => ({}));
-
-        setProjects(Array.isArray(projData) ? projData : []);
-        setAgreements(Array.isArray(agreeData) ? agreeData : []);
-        setInvoices(Array.isArray(invData?.invoices) ? invData.invoices : []);
-        const tickData = await tickRes.json().catch(() => ({}));
-        setTickets(Array.isArray(tickData?.tickets) ? tickData.tickets : []);
-      } catch (err) {
-        console.error('Error fetching client data:', err);
-      } finally {
-        setFetching(false);
-      }
+    let alive = true;
+    Promise.all([
+      fetchList(api, '/client/projects'),
+      fetchList(api, '/client/agreements'),
+      fetchList(api, '/client/invoices', (d) => d?.invoices),
+      fetchList(api, '/tickets/mine', (d) => d?.tickets),
+    ]).then(([projects, agreements, invoices, tickets]) => alive && setData({ projects, agreements, invoices, tickets }));
+    return () => {
+      alive = false;
     };
+  }, []);
 
-    fetchData();
-  }, [user]);
-
-  // लोडिंग स्टेट
-  if (authLoading || fetching) {
+  if (!data) {
     return (
-      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
-        Loading...
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <Spinner />
       </div>
     );
   }
 
-  if (!user) return null;
+  const { projects, agreements, invoices, tickets } = data;
+  const toSign = agreements.filter((a) => AWAITING_CLIENT.includes(a.status));
+  const unpaid = invoices.filter((i) => OPEN_STATUSES.includes(i.status) && amountDue(i) > 0);
+  const overdue = unpaid.filter(isOverdue);
+  const totalDue = unpaid.reduce((s, i) => s + amountDue(i), 0);
+  const totalPaid = invoices.reduce((s, i) => s + (i.amountPaid || 0), 0);
+  const openTickets = tickets.filter((t) => OPEN_TICKETS.includes(t.status));
+  const unread = tickets.filter((t) => t.unread);
+  const activeProjects = projects.filter((p) => p.status !== 'completed');
+  const firstName = (user?.name || '').split(' ')[0];
+  const isNew = !projects.length && !agreements.length && !invoices.length;
+
+  const actions = [];
+  toSign.forEach((a) =>
+    actions.push({ key: `a${a._id}`, href: `/dashboard/agreements/view?id=${a._id}`, title: `Please review and sign: ${a.title}`, text: a.total > 0 ? `${formatINR(a.total)} · work starts after you sign` : 'Work starts after you sign', cta: 'Review' })
+  );
+  unpaid.forEach((i) =>
+    actions.push({
+      key: `i${i._id}`,
+      href: `/dashboard/invoices/view?id=${i._id}`,
+      title: `${isOverdue(i) ? 'Overdue' : 'Payment due'}: ${formatINR(amountDue(i))}`,
+      text: `${i.title || i.number}`,
+      cta: 'Pay now',
+      tone: isOverdue(i) ? 'danger' : 'brand',
+    })
+  );
+  unread.forEach((t) =>
+    actions.push({ key: `t${t._id}`, href: `/dashboard/support/view?id=${t._id}`, title: `New reply on your request`, text: `${t.number} · ${t.subject}`, cta: 'Read' })
+  );
 
   return (
     <>
-      <Header />
-      <main className="min-h-screen bg-gray-900 text-white p-8">
-        <div className="max-w-6xl mx-auto">
-          <h1 className="text-3xl font-bold mb-4">Welcome, {user.name}!</h1>
-          <button onClick={logout} className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded mb-8">
-            Logout
-          </button>
+      <PortalHeading
+        title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+        text={actions.length ? `You have ${actions.length} thing${actions.length > 1 ? 's' : ''} that need${actions.length > 1 ? '' : 's'} your attention.` : isNew ? 'Welcome to your Client Portal.' : 'Everything is up to date. Here is where your project stands.'}
+      >
+        <Link href="/dashboard/support?new=1" className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-white hover:border-white/30 transition-colors">
+          Ask for help
+        </Link>
+      </PortalHeading>
 
-          {/* ========== SUPPORT ========== */}
-          {(() => {
-            const open = tickets.filter((t) => ['open', 'in_progress', 'waiting_on_client'].includes(t.status));
-            const unread = tickets.filter((t) => t.unread).length;
-            return (
-              <Link href="/dashboard/support" className="mb-12 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 hover:border-white/20 transition-colors">
-                <div>
-                  <p className="font-semibold">Need help or a change on your website?</p>
-                  <p className="mt-1 text-sm text-gray-400">
-                    {open.length ? `${open.length} open request(s)` : 'Raise a support request and track it here.'}
-                    {unread > 0 && <span className="ml-2 rounded-full bg-cyan-500/20 px-2 py-0.5 text-xs font-semibold text-cyan-300">{unread} new repl{unread > 1 ? 'ies' : 'y'}</span>}
-                  </p>
-                </div>
-                <span className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-4 py-2.5 text-sm font-semibold text-black">Support</span>
-              </Link>
-            );
-          })()}
+      {actions.length > 0 && (
+        <section className="mb-10 space-y-3" aria-label="Needs your attention">
+          {actions.slice(0, 5).map(({ key, ...a }) => (
+            <ActionCard key={key} {...a} />
+          ))}
+        </section>
+      )}
 
-          {/* ========== PROJECTS SECTION ========== */}
-          <section className="mb-12">
-            <h2 className="text-2xl font-bold mb-4">My Projects</h2>
-            {projects.length === 0 ? (
-              <p className="text-gray-400">No projects yet.</p>
-            ) : (
-              <div className="grid md:grid-cols-2 gap-6">
-                {projects.map((project) => (
-                  <div key={project._id} className="bg-gray-800 p-6 rounded-lg">
-                    <h3 className="text-xl font-semibold mb-2">{project.title}</h3>
-                    <p className="text-gray-400 mb-2">
-                      {project.description?.substring(0, 100)}
-                    </p>
-                    <div className="flex justify-between items-center">
-                      <span
-                        className={`px-3 py-1 rounded text-xs ${
-                          project.status === 'completed'
-                            ? 'bg-green-600'
-                            : project.status === 'in-progress'
-                            ? 'bg-blue-600'
-                            : project.status === 'on-hold'
-                            ? 'bg-yellow-600'
-                            : 'bg-gray-600'
-                        }`}
-                      >
-                        {project.status}
-                      </span>
-                      <Link
-                        href={`/dashboard/projects/view?id=${project._id}`}
-                        className="text-blue-400 hover:underline text-sm"
-                      >
-                        View Details
-                      </Link>
-                    </div>
-                  </div>
+      {isNew ? (
+        <EmptyState
+          title="Your project will appear here"
+          text="Once we agree the scope, your agreement, invoices and project progress all show up on this page. We will email you whenever something needs your attention."
+        >
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link href="/dashboard/support?new=1" className="rounded-full px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7]">
+              Send us a message
+            </Link>
+            <Link href="/pricing" className="rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium text-white hover:border-white/30">
+              See plans
+            </Link>
+          </div>
+        </EmptyState>
+      ) : (
+        <>
+          <section className="mb-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Summary">
+            <Stat label="Active projects" value={activeProjects.length} note={`${projects.length - activeProjects.length} completed`} />
+            <Stat label="Amount due" value={formatINR(totalDue)} note={overdue.length ? `${overdue.length} overdue` : unpaid.length ? `${unpaid.length} invoice${unpaid.length > 1 ? 's' : ''}` : 'Nothing to pay'} tone={overdue.length ? 'text-red-300' : ''} />
+            <Stat label="Paid so far" value={formatINR(totalPaid)} note={`${invoices.length} invoice${invoices.length === 1 ? '' : 's'}`} />
+            <Stat label="Open requests" value={openTickets.length} note={unread.length ? `${unread.length} new repl${unread.length > 1 ? 'ies' : 'y'}` : 'Support'} />
+          </section>
+
+          <section className="mb-10">
+            <SectionHead title="Projects" href="/dashboard/projects" count={projects.length} />
+            {projects.length ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {projects.slice(0, 3).map((p) => (
+                  <ProjectCard key={p._id} project={p} />
                 ))}
               </div>
-            )}
-          </section>
-
-          {/* ========== INVOICES & PAYMENTS ========== */}
-          {invoices.length > 0 && (
-            <section className="mb-12">
-              <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
-                <h2 className="text-2xl font-bold">Invoices & Payments</h2>
-                {(() => {
-                  const totalDue = invoices.filter((i) => OPEN_STATUSES.includes(i.status)).reduce((s, i) => s + amountDue(i), 0);
-                  return totalDue > 0 ? <p className="text-sm text-gray-400">Total due: <span className="text-white font-semibold">{formatINR(totalDue)}</span></p> : <p className="text-sm text-emerald-400">All paid ✓</p>;
-                })()}
-              </div>
-              <div className="space-y-3">
-                {invoices.map((inv) => {
-                  const open = OPEN_STATUSES.includes(inv.status) && amountDue(inv) > 0;
-                  return (
-                    <Link
-                      key={inv._id}
-                      href={`/dashboard/invoices/view?id=${inv._id}`}
-                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border transition-all ${open ? 'bg-cyan-500/5 border-cyan-500/30 hover:border-cyan-400/60' : 'bg-white/[0.03] border-white/10 hover:border-white/20'}`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold truncate">{inv.title || inv.number}</h3>
-                          <InvoiceStatusBadge invoice={inv} />
-                        </div>
-                        <p className="text-gray-400 text-xs mt-1">
-                          <span className="font-mono">{inv.number}</span> · {formatINR(inv.total)}
-                          {open ? ` · ${dueLabel(inv)}` : inv.paidAt ? ` · Paid ${formatDate(inv.paidAt)}` : ''}
-                        </p>
-                      </div>
-                      <span className={`shrink-0 text-sm font-semibold ${open ? 'px-4 py-2 rounded-xl text-black bg-gradient-to-r from-cyan-400 to-blue-500' : 'text-cyan-400'}`}>
-                        {open ? `Pay ${formatINR(amountDue(inv))}` : 'Receipt →'}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* ========== AGREEMENTS SECTION ========== */}
-          <section>
-            <h2 className="text-2xl font-bold mb-4">My Agreements</h2>
-            {agreements.length === 0 ? (
-              <p className="text-gray-400">No agreements yet.</p>
             ) : (
-              <div className="space-y-3">
-                {agreements.map((agreement) => {
-                  const pending = AWAITING_CLIENT.includes(agreement.status);
-                  return (
-                    <Link
-                      key={agreement._id}
-                      href={`/dashboard/agreements/view?id=${agreement._id}`}
-                      className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border transition-all ${
-                        pending
-                          ? 'bg-cyan-500/5 border-cyan-500/30 hover:border-cyan-400/60'
-                          : 'bg-white/[0.03] border-white/10 hover:border-white/20'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-lg font-semibold truncate">{agreement.title}</h3>
-                          <StatusBadge status={agreement.status} />
-                        </div>
-                        <p className="text-gray-400 text-xs mt-1">
-                          {agreement.number && <span className="font-mono">{agreement.number} · </span>}
-                          {agreement.total > 0 && <span className="text-gray-200">{formatINR(agreement.total)} · </span>}
-                          {pending && agreement.validUntil
-                            ? `Valid until ${formatDate(agreement.validUntil)}`
-                            : `Updated ${formatDate(agreement.updatedAt || agreement.createdAt)}`}
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 text-sm font-semibold ${
-                          pending
-                            ? 'px-4 py-2 rounded-xl text-black bg-gradient-to-r from-cyan-400 to-blue-500'
-                            : 'text-cyan-400'
-                        }`}
-                      >
-                        {pending ? 'Review & Sign' : 'View →'}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
+              <EmptyState title="No project yet" text="Your project appears here as soon as work is scheduled." />
             )}
           </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-8">
+            <section>
+              <SectionHead title="Invoices" href="/dashboard/invoices" count={invoices.length} />
+              {invoices.length ? (
+                <div className="space-y-3">
+                  {invoices.slice(0, 3).map((i) => (
+                    <InvoiceRow key={i._id} invoice={i} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState title="No invoices yet" />
+              )}
+            </section>
+            <section>
+              <SectionHead title="Agreements" href="/dashboard/agreements" count={agreements.length} />
+              {agreements.length ? (
+                <div className="space-y-3">
+                  {agreements.slice(0, 3).map((a) => (
+                    <AgreementRow key={a._id} agreement={a} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState title="No agreements yet" />
+              )}
+            </section>
+          </div>
+        </>
+      )}
+
+      <Link
+        href="/dashboard/support"
+        className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-gradient-to-r from-[#1d7bff]/10 via-[#4b4ff0]/10 to-[#7b2ff7]/10 p-5 sm:p-6 hover:border-white/20 transition-colors"
+      >
+        <div>
+          <p className="font-semibold text-white">Need a change or found a problem on your website?</p>
+          <p className="mt-1 text-sm text-gray-400">Raise a support request and follow every reply here. We usually respond within one working day.</p>
         </div>
-      </main>
-      <Footer />
+        <span className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-gray-900">Get support</span>
+      </Link>
     </>
   );
 }

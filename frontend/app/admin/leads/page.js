@@ -97,7 +97,7 @@ export default function AdminLeads() {
   const cards = s
     ? [
         { label: 'Follow-ups due', value: s.followUpsDue, sub: s.followUpsDue ? 'Call them today' : 'All caught up ✓', accent: 'from-red-400 to-orange-500', onClick: () => setOnlyDue(true) },
-        { label: 'Open pipeline', value: formatINR(s.pipelineValue), sub: `${(s.counts.new || 0) + (s.counts.contacted || 0) + (s.counts.qualified || 0) + (s.counts.proposal || 0)} open lead(s)`, accent: 'from-cyan-400 to-blue-500' },
+        { label: 'Open pipeline', value: formatINR(s.pipelineValue), sub: `${(s.counts.new || 0) + (s.counts.contacted || 0) + (s.counts.qualified || 0) + (s.counts.proposal || 0)} open lead(s)`, accent: 'from-[#1d7bff] to-[#7b2ff7]' },
         { label: 'Won this month', value: formatINR(s.wonThisMonth.value), sub: `${s.wonThisMonth.count} deal(s) · ${s.newThisMonth} new lead(s)`, accent: 'from-emerald-400 to-teal-500' },
         { label: 'Win rate', value: s.conversionRate === null ? '–' : `${s.conversionRate}%`, sub: `${s.counts.won} won · ${s.counts.lost} lost`, accent: 'from-violet-400 to-fuchsia-500' },
       ]
@@ -129,7 +129,7 @@ export default function AdminLeads() {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3 mb-5">
         <input className={`${input} max-w-xs`} placeholder="Search name, phone, email…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className={`${input} w-auto`} value={source} onChange={(e) => setSource(e.target.value)}>
+        <select className={`${input} max-w-[13rem]`} value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="">All sources</option>
           {Object.entries(SOURCE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
@@ -167,7 +167,7 @@ export default function AdminLeads() {
                   const lead = data.leads.find((l) => l._id === e.dataTransfer.getData('text/plain'));
                   if (lead) move(lead, st);
                 }}
-                className={`snap-start shrink-0 w-[280px] rounded-2xl border p-3 transition-colors ${dragOver === st ? 'border-cyan-400/60 bg-cyan-500/5' : 'border-white/10 bg-white/[0.02]'}`}
+                className={`snap-start shrink-0 w-[280px] rounded-2xl border p-3 transition-colors ${dragOver === st ? 'border-indigo-400/60 bg-indigo-500/5' : 'border-white/10 bg-white/[0.02]'}`}
               >
                 <div className="flex items-center justify-between px-1 mb-3">
                   <div className="flex items-center gap-2">
@@ -216,7 +216,7 @@ export default function AdminLeads() {
                     <td className={`px-4 py-3 text-xs ${f && ['new', 'contacted', 'qualified', 'proposal'].includes(stageOf(l)) ? f.tone : 'text-gray-600'}`}>{f && ['new', 'contacted', 'qualified', 'proposal'].includes(stageOf(l)) ? f.text : '-'}</td>
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       <select value={stageOf(l)} onChange={(e) => move(l, e.target.value)} className={`rounded-lg border px-2 py-1 text-xs bg-transparent ${LEAD_STATUS[stageOf(l)]?.cls}`}>
-                        {LEAD_STATUSES.map((st) => <option key={st} value={st} className="bg-gray-900 text-white">{LEAD_STATUS[st].label}</option>)}
+                        {LEAD_STATUSES.map((st) => <option key={st} value={st} className="bg-[#0a0b12] text-white">{LEAD_STATUS[st].label}</option>)}
                       </select>
                     </td>
                   </tr>
@@ -279,7 +279,7 @@ function LeadCard({ lead, now }) {
     <div
       draggable
       onDragStart={(e) => e.dataTransfer.setData('text/plain', lead._id)}
-      className="rounded-xl border border-white/10 bg-gray-900/80 hover:border-white/25 transition-colors cursor-grab active:cursor-grabbing"
+      className="rounded-xl border border-white/10 bg-[#0d0e16] hover:border-white/25 transition-colors cursor-grab active:cursor-grabbing"
     >
       <Link href={`/admin/leads/view?id=${lead._id}`} draggable={false} className="block p-3 pb-2.5">
         <div className="flex items-start justify-between gap-2">

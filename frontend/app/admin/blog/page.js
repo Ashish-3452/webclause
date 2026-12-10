@@ -1,105 +1,191 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import api from '../../../utils/api';
+import { btn, input, Field, Modal, Toast, Spinner } from '../../../components/agreements/ui';
+import { PageHeader, Badge, EmptyNote, table } from '../../../components/admin/kit';
+import { formatDate, apiError } from '../../../lib/agreements';
 
-const SECTIONS = ['hero', 'stats', 'services', 'pricing', 'testimonials', 'portfolio'];
+const EMPTY = { title: '', content: '', excerpt: '', coverImage: '', tags: '', status: 'draft' };
+const words = (s) => (String(s).replace(/<[^>]+>/g, ' ').match(/\S+/g) || []).length;
+const validImage = (u) => /^(https?:\/\/|\/)/.test(u);
 
-export default function AdminBlog() {
-  const [blogs, setBlogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [editBlog, setEditBlog] = useState(null);
-  const [form, setForm] = useState({ title: '', content: '', excerpt: '', coverImage: '', tags: '', status: 'draft' });
-  const [message, setMessage] = useState('');
+function Counter({ value, max, ideal }) {
+  const n = value.length;
+  const tone = n > max ? 'text-red-300' : ideal && n >= ideal[0] && n <= ideal[1] ? 'text-emerald-300' : 'text-gray-500';
+  return <span className={`tabular-nums ${tone}`}>{n}/{max}</span>;
+}
 
-  useEffect(() => { fetchBlogs(); }, []);
+function PostForm({ initial, editing, onSaved, onCancel, onDelete }) {
+  const [form, setForm] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const getToken = () => localStorage.getItem('token');
-
-  const fetchBlogs = async () => {
+  const save = async (status) => {
+    setBusy(true);
+    setError('');
     try {
-      const res = await fetch('/api/blog/admin', { headers: { 'Authorization': `Bearer ${getToken()}` } });
-      const data = await res.json();
-      setBlogs(Array.isArray(data) ? data : []);
-    } catch (err) { console.error(err); } finally { setLoading(false); }
-  };
-
-  const resetForm = () => { setForm({ title: '', content: '', excerpt: '', coverImage: '', tags: '', status: 'draft' }); setEditBlog(null); setShowForm(false); };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const url = editBlog ? `/api/blog/${editBlog._id}` : '/api/blog';
-    const method = editBlog ? 'PUT' : 'POST';
-    const body = { ...form, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean) };
-
-    try {
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` }, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error('Failed');
-      setMessage(editBlog ? 'Updated!' : 'Created!');
-      fetchBlogs();
-      resetForm();
-      setTimeout(() => setMessage(''), 3000);
-    } catch (err) { setMessage('Error: ' + err.message); }
-  };
-
-  const handleEdit = (blog) => { setEditBlog(blog); setForm({ title: blog.title, content: blog.content, excerpt: blog.excerpt || '', coverImage: blog.coverImage || '', tags: (blog.tags || []).join(', '), status: blog.status }); setShowForm(true); };
-
-  const handleDelete = async (id) => {
-    if (window.confirm('Delete this blog?')) {
-      await fetch(`/api/blog/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${getToken()}` } });
-      fetchBlogs();
+      const body = { ...form, status, tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean) };
+      const r = editing ? await api.put(`/blog/${editing}`, body) : await api.post('/blog', body);
+      onSaved(r.data, status === 'published' ? 'Post published' : 'Draft saved');
+    } catch (err) {
+      setError(apiError(err, 'Could not save the post'));
+      setBusy(false);
     }
   };
 
+  const submit = (e) => {
+    e.preventDefault();
+    save(form.status);
+  };
+
+  const count = words(form.content);
+
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Blog Posts</h1>
-        <button onClick={() => { resetForm(); setShowForm(true); }} className="bg-blue-600 px-4 py-2 rounded">New Post</button>
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Title *">
+        <input required maxLength={150} value={form.title} onChange={set('title')} className={`${input} text-base font-medium`} placeholder="e.g. How much does a website cost in India in 2026?" />
+      </Field>
+      <Field
+        label={<span className="flex justify-between"><span>Summary (shown in Google and on the blog list)</span><Counter value={form.excerpt} max={300} ideal={[120, 160]} /></span>}
+        hint="120 to 160 characters works best in Google. Left empty, the first lines of the post are used."
+      >
+        <textarea rows={2} maxLength={300} value={form.excerpt} onChange={set('excerpt')} className={`${input} resize-y`} />
+      </Field>
+      <Field label={<span className="flex justify-between"><span>Article *</span><span className="text-gray-500">{count} words · {Math.max(1, Math.round(count / 200))} min read</span></span>} hint="Leave a blank line between paragraphs. Basic HTML such as <h2>, <a href>, <ul><li> and <strong> also works.">
+        <textarea required rows={16} value={form.content} onChange={set('content')} className={`${input} resize-y font-[inherit] leading-relaxed`} />
+      </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_200px]">
+        <div className="space-y-4">
+          <Field label="Cover image URL" hint="A 1200×630 image looks best. Use a full https:// link or a /path on this site.">
+            <input value={form.coverImage} onChange={set('coverImage')} className={input} placeholder="https://…" />
+          </Field>
+          <Field label="Tags" hint="Comma separated, e.g. website cost, small business">
+            <input value={form.tags} onChange={set('tags')} className={input} />
+          </Field>
+        </div>
+        <div className="flex aspect-[1200/630] items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] text-xs text-gray-500 sm:mt-6">
+          {form.coverImage && validImage(form.coverImage) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={form.coverImage} alt="" className="h-full w-full object-cover" />
+          ) : (
+            'Cover preview'
+          )}
+        </div>
       </div>
-      {message && <div className="mb-4 px-4 py-2 bg-green-800 text-green-200 rounded">{message}</div>}
-      {loading ? <p className="text-gray-400">Loading...</p> : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-gray-300">
-            <thead className="bg-gray-800"><tr><th className="p-3">Title</th><th className="p-3">Status</th><th className="p-3">Date</th><th className="p-3">Actions</th></tr></thead>
+
+      {error && <p className="rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</p>}
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.07] pt-4">
+        <button type="button" disabled={busy} onClick={() => save('published')} className={btn.primary}>
+          {busy ? 'Saving…' : initial.status === 'published' ? 'Update post' : 'Publish'}
+        </button>
+        <button type="button" disabled={busy} onClick={() => save('draft')} className={btn.secondary}>
+          {initial.status === 'published' ? 'Unpublish (save as draft)' : 'Save draft'}
+        </button>
+        <button type="button" onClick={onCancel} className={btn.ghost}>Cancel</button>
+        {editing && <button type="button" onClick={onDelete} className={`${btn.danger} ml-auto`}>Delete</button>}
+      </div>
+    </form>
+  );
+}
+
+export default function AdminBlog() {
+  const [posts, setPosts] = useState(null);
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const load = useCallback(() => api.get('/blog/admin').then((r) => setPosts(Array.isArray(r.data) ? r.data : [])).catch(() => setPosts([])), []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const open = (p) =>
+    setModal(
+      p
+        ? { id: p._id, initial: { title: p.title, content: p.content, excerpt: p.excerpt || '', coverImage: p.coverImage || '', tags: (p.tags || []).join(', '), status: p.status } }
+        : { id: null, initial: EMPTY }
+    );
+
+  const remove = async () => {
+    if (!window.confirm('Delete this post permanently?')) return;
+    try {
+      await api.delete(`/blog/${modal.id}`);
+      setModal(null);
+      setToast({ type: 'success', message: 'Post deleted' });
+      load();
+    } catch (err) {
+      setToast({ type: 'error', message: apiError(err) });
+    }
+  };
+
+  if (!posts) return <div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>;
+
+  const published = posts.filter((p) => p.status === 'published').length;
+
+  return (
+    <>
+      <Toast toast={toast} onClose={() => setToast(null)} />
+      <PageHeader title="Blog" text={`${published} published · ${posts.length - published} draft${posts.length - published === 1 ? '' : 's'}. Useful articles bring visitors from Google.`}>
+        <button onClick={() => open(null)} className={btn.primary}>+ New post</button>
+      </PageHeader>
+
+      {posts.length ? (
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.head}>
+              <tr>
+                <th className={table.th}>Post</th>
+                <th className={table.th}>Status</th>
+                <th className={table.th}>Updated</th>
+                <th className={table.th}><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
             <tbody>
-              {blogs.map(b => (
-                <tr key={b._id} className="border-b border-gray-700">
-                  <td className="p-3">{b.title}</td>
-                  <td className="p-3"><span className={`px-2 py-1 rounded text-xs ${b.status === 'published' ? 'bg-green-600' : 'bg-gray-600'}`}>{b.status}</span></td>
-                  <td className="p-3 text-sm">{new Date(b.createdAt).toLocaleDateString()}</td>
-                  <td className="p-3 flex gap-2">
-                    <button onClick={() => handleEdit(b)} className="bg-blue-600 px-3 py-1 rounded text-sm">Edit</button>
-                    <button onClick={() => handleDelete(b._id)} className="bg-red-600 px-3 py-1 rounded text-sm">Delete</button>
+              {posts.map((p) => (
+                <tr key={p._id} className={table.row}>
+                  <td className={table.td}>
+                    <button onClick={() => open(p)} className="text-left">
+                      <span className="block font-medium text-white hover:underline">{p.title}</span>
+                      <span className="block max-w-xl truncate text-xs text-gray-500">{p.excerpt || `${words(p.content)} words`}</span>
+                    </button>
+                  </td>
+                  <td className={table.td}>{p.status === 'published' ? <Badge tone="green">Published</Badge> : <Badge>Draft</Badge>}</td>
+                  <td className={`${table.td} whitespace-nowrap text-gray-400`}>{formatDate(p.updatedAt || p.createdAt)}</td>
+                  <td className={`${table.td} whitespace-nowrap text-right`}>
+                    {p.status === 'published' && (
+                      <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer" className={btn.ghost}>View ↗</a>
+                    )}
+                    <button onClick={() => open(p)} className={btn.ghost}>Edit</button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      )}
-      {showForm && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-gray-800 p-8 rounded-lg w-full max-w-2xl max-h-screen overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">{editBlog ? 'Edit Blog' : 'New Blog'}</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <input type="text" placeholder="Title" required value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="w-full p-3 bg-gray-700 rounded" />
-              <textarea placeholder="Content (HTML allowed)" required rows="10" value={form.content} onChange={e => setForm({...form, content: e.target.value})} className="w-full p-3 bg-gray-700 rounded"></textarea>
-              <input type="text" placeholder="Excerpt" value={form.excerpt} onChange={e => setForm({...form, excerpt: e.target.value})} className="w-full p-3 bg-gray-700 rounded" />
-              <input type="text" placeholder="Cover Image URL" value={form.coverImage} onChange={e => setForm({...form, coverImage: e.target.value})} className="w-full p-3 bg-gray-700 rounded" />
-              <input type="text" placeholder="Tags (comma separated)" value={form.tags} onChange={e => setForm({...form, tags: e.target.value})} className="w-full p-3 bg-gray-700 rounded" />
-              <select value={form.status} onChange={e => setForm({...form, status: e.target.value})} className="w-full p-3 bg-gray-700 rounded">
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-              </select>
-              <div className="flex gap-2 mt-4">
-                <button type="submit" className="bg-green-600 px-4 py-2 rounded">{editBlog ? 'Update' : 'Create'}</button>
-                <button type="button" onClick={resetForm} className="bg-gray-600 px-4 py-2 rounded">Cancel</button>
-              </div>
-            </form>
-          </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-white/10">
+          <EmptyNote>No posts yet. Answer the questions your customers ask you most, one post each.</EmptyNote>
         </div>
       )}
-    </div>
+
+      <Modal open={Boolean(modal)} onClose={() => setModal(null)} title={modal?.id ? 'Edit post' : 'New post'} wide>
+        {modal && (
+          <PostForm
+            key={modal.id || 'new'}
+            initial={modal.initial}
+            editing={modal.id}
+            onCancel={() => setModal(null)}
+            onDelete={remove}
+            onSaved={(post, message) => {
+              setModal(null);
+              setToast({ type: 'success', message });
+              load();
+            }}
+          />
+        )}
+      </Modal>
+    </>
   );
 }

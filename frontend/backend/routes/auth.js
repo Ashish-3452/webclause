@@ -19,6 +19,8 @@ const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email
 
 // JWT टोकन जनरेट करना
 const generateToken = (user) => {
+  // Remember the last sign-in (shown in the admin client list); never blocks the login
+  User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } }).catch(() => {});
   return jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
     expiresIn: '30d',
   });

@@ -111,7 +111,7 @@ function MonthlyChart({ months }) {
           {/* tooltip */}
           {hover !== null && (
             <div
-              className="pointer-events-none absolute z-20 top-0 w-48 rounded-xl border border-white/10 bg-gray-950/95 p-3 text-xs shadow-xl"
+              className="pointer-events-none absolute z-20 top-0 w-48 rounded-xl border border-white/10 bg-[#0a0b12]/95 p-3 text-xs shadow-xl"
               style={{ left: `${((hover + 0.5) / 12) * 100}%`, transform: hover > 8 ? 'translateX(-100%)' : hover > 2 ? 'translateX(-50%)' : 'none' }}
             >
               <p className="font-semibold text-white">{months[hover].label} {months[hover].year}</p>
@@ -227,7 +227,7 @@ export default function RevenueDashboard() {
             id="fy"
             value={data.fy}
             onChange={(e) => changeYear(e.target.value)}
-            className="rounded-xl bg-gray-950/60 border border-white/10 px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-500/60"
+            className="rounded-xl bg-gray-950/60 border border-white/10 px-3.5 py-2.5 text-sm text-white outline-none focus:border-indigo-500/60"
           >
             {data.years.map((y) => <option key={y.fy} value={y.fy}>{y.label}</option>)}
           </select>

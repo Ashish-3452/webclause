@@ -7,6 +7,7 @@ const PAGES = [
   ['', 'weekly', 1],
   ['/services', 'monthly', 0.9],
   ['/pricing', 'monthly', 0.9],
+  ['/book', 'monthly', 0.7],
   ['/portfolio', 'monthly', 0.8],
   ['/contact', 'monthly', 0.8],
   ['/about', 'monthly', 0.7],

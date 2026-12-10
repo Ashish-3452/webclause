@@ -4,7 +4,6 @@ import { Suspense, useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import api from '../../../../utils/api';
-import { useAuth } from '../../../../context/AuthContext';
 import InvoiceDocument from '../../../../components/invoices/InvoiceDocument';
 import InvoiceStatusBadge from '../../../../components/invoices/InvoiceStatusBadge';
 import PayNowButton from '../../../../components/invoices/PayNowButton';
@@ -12,19 +11,14 @@ import { btn, card, Toast, Spinner } from '../../../../components/agreements/ui'
 import { formatINR, formatDate } from '../../../../lib/agreements';
 import { OPEN_STATUSES, amountDue, dueLabel, displayStatus } from '../../../../lib/invoices';
 
-import Logo from '../../../../components/brand/Logo';
 function ClientInvoice() {
   const id = useSearchParams().get('id');
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
   const [inv, setInv] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [result, setResult] = useState(null);
 
-  useEffect(() => {
-    if (!authLoading && (!user || user.role !== 'client')) router.push('/login');
-  }, [authLoading, user, router]);
 
   const load = useCallback(
     () =>
@@ -37,8 +31,8 @@ function ClientInvoice() {
   );
 
   useEffect(() => {
-    if (id && user) load();
-  }, [id, user, load]);
+    if (id) load();
+  }, [id, load]);
 
   // A "pending" payment is confirmed by the webhook a few seconds later: poll briefly
   useEffect(() => {
@@ -63,12 +57,12 @@ function ClientInvoice() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (authLoading || (loading && user)) return <div className="min-h-screen bg-[#0B0C10] flex items-center justify-center"><Spinner /></div>;
+  if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>;
   if (!inv)
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-white flex flex-col items-center justify-center gap-3">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-white">
         <p className="text-xl">Invoice not found</p>
-        <Link href="/dashboard" className="text-cyan-400 text-sm">← Back to dashboard</Link>
+        <Link href="/dashboard/invoices" className="text-indigo-400 text-sm">← All invoices</Link>
       </div>
     );
 
@@ -77,16 +71,11 @@ function ClientInvoice() {
   const p = inv.payment || {};
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-white">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-96 bg-gradient-to-b from-cyan-500/10 to-transparent no-print" />
-      <div className="relative max-w-6xl mx-auto px-4 py-8 sm:py-12">
+    <div className="text-white">
+      <div className="max-w-6xl mx-auto">
         <div className="no-print flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
-            <Link href="/" aria-label="WebClause home" className="inline-block mb-5">
-              <Logo variant="light" className="h-9 w-auto" />
-            </Link>
-            <br />
-            <Link href="/dashboard" className="text-sm text-gray-400 hover:text-white">← My dashboard</Link>
+            <Link href="/dashboard/invoices" className="text-sm text-gray-400 hover:text-white">← All invoices</Link>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">{inv.title || 'Invoice'}</h1>
             <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-400">
               <InvoiceStatusBadge invoice={inv} />
@@ -135,7 +124,7 @@ function ClientInvoice() {
                   {p.upiId && (
                     <div className="flex items-center justify-between gap-2 rounded-xl bg-white/5 border border-white/10 px-3 py-2">
                       <span className="font-mono text-xs truncate">{p.upiId}</span>
-                      <button onClick={() => navigator.clipboard.writeText(p.upiId).then(() => setToast({ type: 'success', message: 'UPI ID copied' }))} className="text-xs text-cyan-400 shrink-0">Copy</button>
+                      <button onClick={() => navigator.clipboard.writeText(p.upiId).then(() => setToast({ type: 'success', message: 'UPI ID copied' }))} className="text-xs text-indigo-400 shrink-0">Copy</button>
                     </div>
                   )}
                   {p.bankDetails && <p className="text-xs text-gray-400 mt-2 whitespace-pre-line">{p.bankDetails}</p>}
@@ -159,7 +148,7 @@ function ClientInvoice() {
 
 export default function ClientInvoicePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0B0C10] flex items-center justify-center"><Spinner /></div>}>
+    <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>}>
       <ClientInvoice />
     </Suspense>
   );

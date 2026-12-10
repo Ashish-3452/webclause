@@ -223,13 +223,13 @@ function Builder() {
             <button
               key={t.id}
               onClick={() => applyTemplate(t)}
-              className={`${card} p-5 text-left group hover:border-cyan-500/40 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-cyan-500/5 transition-all`}
+              className={`${card} p-5 text-left group hover:border-indigo-500/40 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/5 transition-all`}
             >
-              <p className="font-semibold text-white group-hover:text-cyan-300 transition-colors">{t.name}</p>
+              <p className="font-semibold text-white group-hover:text-indigo-300 transition-colors">{t.name}</p>
               <p className="text-xs text-gray-400 mt-1.5 min-h-[2.5rem]">{t.description}</p>
               <div className="flex items-center justify-between mt-4 text-xs">
                 <span className="text-gray-500">{t.deliverables.length} deliverables · {t.terms.length} clauses</span>
-                <span className="text-cyan-400 opacity-0 group-hover:opacity-100 transition-opacity">Use →</span>
+                <span className="text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">Use →</span>
               </div>
             </button>
           ))}
@@ -266,7 +266,7 @@ function Builder() {
       <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
         <div className="space-y-6 min-w-0">
           {/* Section nav */}
-          <nav className="flex gap-1.5 overflow-x-auto pb-1 sticky top-0 z-10 bg-gray-900/90 backdrop-blur py-2 -mt-2">
+          <nav className="flex gap-1.5 overflow-x-auto pb-1 sticky top-0 z-10 bg-[#07080d]/90 backdrop-blur py-2 -mt-2">
             {SECTIONS.map(([key, label]) => (
               <a key={key} href={`#${key}`} className="px-3 py-1.5 rounded-full text-xs text-gray-400 border border-white/10 hover:text-white hover:border-white/20 whitespace-nowrap">
                 {label}
@@ -540,7 +540,7 @@ function RemoveBtn({ onClick, className = 'flex' }) {
 
 function SumRow({ k, v, highlight }) {
   return (
-    <div className={`flex justify-between ${highlight ? 'text-cyan-300 pt-1.5 border-t border-white/10' : 'text-gray-400'}`}>
+    <div className={`flex justify-between ${highlight ? 'text-indigo-300 pt-1.5 border-t border-white/10' : 'text-gray-400'}`}>
       <dt>{k}</dt>
       <dd className="tabular-nums">{v}</dd>
     </div>

@@ -53,7 +53,7 @@ function InvoiceAdminView() {
   };
 
   if (loading) return <div className="flex justify-center py-32"><Spinner /></div>;
-  if (!inv) return <div className="text-center py-24"><p>Invoice not found</p><Link href="/admin/invoices" className="text-cyan-400 text-sm">← Back</Link></div>;
+  if (!inv) return <div className="text-center py-24"><p>Invoice not found</p><Link href="/admin/invoices" className="text-indigo-400 text-sm">← Back</Link></div>;
 
   const due = amountDue(inv);
   const open = OPEN_STATUSES.includes(inv.status);
@@ -122,7 +122,7 @@ function InvoiceAdminView() {
             <p className="text-xs uppercase tracking-wider text-gray-400 mb-3">Details</p>
             <dl className="space-y-2 text-sm">
               {inv.agreementId && (
-                <div className="flex justify-between gap-2"><dt className="text-gray-500">Agreement</dt><dd><Link className="text-cyan-400 font-mono text-xs" href={`/admin/agreements/view?id=${inv.agreementId._id}`}>{inv.agreementId.number}</Link></dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-gray-500">Agreement</dt><dd><Link className="text-indigo-400 font-mono text-xs" href={`/admin/agreements/view?id=${inv.agreementId._id}`}>{inv.agreementId.number}</Link></dd></div>
               )}
               <div className="flex justify-between gap-2"><dt className="text-gray-500">Issued</dt><dd>{formatDate(inv.issueDate)}</dd></div>
               <div className="flex justify-between gap-2"><dt className="text-gray-500">Due</dt><dd>{formatDate(inv.dueDate)}</dd></div>

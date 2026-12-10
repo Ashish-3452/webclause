@@ -176,10 +176,10 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-gray-900 via-blue-950 to-gray-900 p-4">
+    <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-[#07080d] via-[#0d0b1f] to-[#07080d] p-4">
       {/* Animated Background */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 -left-32 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute top-1/4 -left-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
       </div>
 
@@ -216,7 +216,7 @@ export default function Login() {
                 Email Address
               </label>
               <div className="relative">
-                <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-cyan-500 transition-colors">
+                <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-indigo-500 transition-colors">
                   <span className="pl-4 text-gray-400">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -251,7 +251,7 @@ export default function Login() {
                 Password
               </label>
               <div className="relative">
-                <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-cyan-500 transition-colors">
+                <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700 focus-within:border-indigo-500 transition-colors">
                   <span className="pl-4 text-gray-400">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -297,11 +297,11 @@ export default function Login() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-600 bg-gray-800 text-cyan-500 focus:ring-cyan-500 focus:ring-offset-0 cursor-pointer"
+                  className="w-4 h-4 rounded border-gray-600 bg-gray-800 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 cursor-pointer"
                 />
                 <span className="text-xs text-gray-400 group-hover:text-gray-300 transition-colors">Remember me</span>
               </label>
-              <Link href="/forgot-password" className="text-xs text-cyan-400 hover:text-cyan-300 transition-colors">
+              <Link href="/forgot-password" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
                 Forgot password?
               </Link>
             </div>
@@ -310,7 +310,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="relative w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-semibold rounded-xl hover:shadow-lg hover:shadow-cyan-500/25 transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed overflow-hidden group"
+              className="relative w-full py-3 bg-gradient-to-r from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7] text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-indigo-500/25 transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed overflow-hidden group"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -360,7 +360,7 @@ export default function Login() {
           {/* Register Link */}
           <p className="mt-6 text-center text-sm text-gray-400">
             Don&apos;t have an account?{' '}
-            <Link href="/register" className="text-cyan-400 hover:text-cyan-300 font-medium transition-colors">
+            <Link href="/register" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
               Create one
             </Link>
           </p>
@@ -368,10 +368,10 @@ export default function Login() {
 
         {/* Footer */}
         <p className="text-center mt-6 text-xs text-gray-600">
-          Protected by reCAPTCHA and subject to the{' '}
-          <a href="#" className="text-gray-500 hover:text-gray-400 underline">Privacy Policy</a>
+          By signing in you agree to our{' '}
+          <Link href="/terms-and-conditions" className="text-gray-500 hover:text-gray-400 underline">Terms</Link>
           {' '}and{' '}
-          <a href="#" className="text-gray-500 hover:text-gray-400 underline">Terms of Service</a>
+          <Link href="/privacy-policy" className="text-gray-500 hover:text-gray-400 underline">Privacy Policy</Link>.
         </p>
       </div>
 

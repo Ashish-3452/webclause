@@ -1,141 +1,164 @@
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth } from '../../../../context/AuthContext';
+import api from '../../../../utils/api';
+import { Spinner } from '../../../../components/agreements/ui';
+import { PortalHeading } from '../../../../components/portal/PortalShell';
+import { ProjectStatusBadge, ProgressBar, projectProgress, InvoiceRow, AgreementRow, fetchList } from '../../../../components/portal/Rows';
+import { formatDate } from '../../../../lib/agreements';
 
-const API = process.env.NEXT_PUBLIC_API_URL || '/api';
+function Fact({ label, value }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <p className="text-xs font-medium uppercase tracking-wider text-gray-500">{label}</p>
+      <p className="mt-1.5 font-semibold text-white">{value}</p>
+    </div>
+  );
+}
 
 function ProjectContent() {
-  const searchParams = useSearchParams();
-  const id = searchParams.get('id');
-  const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [project, setProject] = useState(null);
-  const [fetching, setFetching] = useState(true);
+  const id = useSearchParams().get('id');
+  const [state, setState] = useState({ loading: true, project: null, invoices: [], agreements: [] });
 
   useEffect(() => {
-    if (!authLoading && (!user || user.role !== 'client')) {
-      router.push('/login');
-      return;
-    }
-    if (!id) return;
-
-    const fetchProject = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch(`${API}/client/projects/${id}`, {
-          headers: { 'Authorization': `Bearer ${token}` },
-        });
-        if (!res.ok) throw new Error('Failed to load project');
-        const data = await res.json();
-        setProject(data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setFetching(false);
-      }
+    if (!id) return undefined;
+    let alive = true;
+    Promise.all([
+      api.get(`/client/projects/${id}`).then((r) => r.data).catch(() => null),
+      fetchList(api, '/client/invoices', (d) => d?.invoices),
+      fetchList(api, '/client/agreements'),
+    ]).then(([project, invoices, agreements]) => {
+      if (!alive) return;
+      const mine = (x) => String(x.projectId?._id || x.projectId || '') === String(id);
+      setState({ loading: false, project, invoices: invoices.filter(mine), agreements: agreements.filter(mine) });
+    });
+    return () => {
+      alive = false;
     };
+  }, [id]);
 
-    fetchProject();
-  }, [id, user, authLoading, router]);
-
-  if (authLoading || fetching) {
-    return <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">Loading...</div>;
+  const { loading, project, invoices, agreements } = state;
+  if (id && loading) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <Spinner />
+      </div>
+    );
   }
-
   if (!project) {
     return (
-      <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center justify-center">
-        <p className="text-xl mb-4">Project not found</p>
-        <Link href="/dashboard" className="text-blue-400 hover:underline">Back to Dashboard</Link>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-white">
+        <p className="text-xl">Project not found</p>
+        <Link href="/dashboard/projects" className="text-sm text-indigo-300">← All projects</Link>
       </div>
     );
   }
 
-  const totalMilestones = project.milestones?.length || 0;
-  const completedMilestones = project.milestones?.filter(m => m.completed).length || 0;
-  const progressPercent = totalMilestones > 0 ? Math.round((completedMilestones / totalMilestones) * 100) : 0;
+  const { total, done, percent } = projectProgress(project);
+  const milestones = project.milestones || [];
+  const nextIndex = project.status === 'completed' ? -1 : milestones.findIndex((m) => !m.completed);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-8">
-      <div className="max-w-5xl mx-auto">
-        <nav className="mb-6 text-sm text-gray-400">
-          <Link href="/dashboard" className="hover:text-blue-400">Dashboard</Link> / {project.title}
-        </nav>
+    <>
+      <PortalHeading
+        eyebrow={<Link href="/dashboard/projects" className="hover:text-white">← All projects</Link>}
+        title={project.title}
+        text={project.description || undefined}
+      >
+        <ProjectStatusBadge status={project.status} />
+      </PortalHeading>
 
-        <h1 className="text-3xl font-bold mb-2">{project.title}</h1>
-        <p className="text-gray-400 mb-6">{project.description || 'No description provided.'}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-8 items-start">
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
+          <ProgressBar percent={percent} label={total ? `${done} of ${total} milestones done` : 'Overall progress'} />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <div className="bg-gray-800 p-4 rounded">
-            <span className="text-gray-400 text-sm">Status</span>
-            <div className="text-xl font-semibold mt-1 capitalize">{project.status}</div>
-          </div>
-          <div className="bg-gray-800 p-4 rounded">
-            <span className="text-gray-400 text-sm">Start Date</span>
-            <div className="text-xl font-semibold mt-1">
-              {project.timeline?.start ? new Date(project.timeline.start).toLocaleDateString() : 'N/A'}
-            </div>
-          </div>
-          <div className="bg-gray-800 p-4 rounded">
-            <span className="text-gray-400 text-sm">End Date</span>
-            <div className="text-xl font-semibold mt-1">
-              {project.timeline?.end ? new Date(project.timeline.end).toLocaleDateString() : 'N/A'}
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-8">
-          <div className="flex justify-between text-sm text-gray-400 mb-2">
-            <span>Overall Progress</span>
-            <span>{progressPercent}%</span>
-          </div>
-          <div className="w-full bg-gray-700 rounded-full h-4">
-            <div
-              className="bg-blue-500 h-4 rounded-full transition-all duration-500"
-              style={{ width: `${progressPercent}%` }}
-            ></div>
-          </div>
-        </div>
-
-        <div>
-          <h2 className="text-2xl font-bold mb-4">Milestones</h2>
-          {project.milestones && project.milestones.length > 0 ? (
-            <ul className="space-y-3">
-              {project.milestones.map((milestone, index) => (
-                <li key={index} className="bg-gray-800 p-4 rounded flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <input type="checkbox" checked={milestone.completed} disabled className="w-5 h-5 accent-green-500" />
-                    <span className={milestone.completed ? 'line-through text-gray-400' : ''}>
-                      {milestone.title}
+          <h2 className="mt-8 mb-4 font-semibold text-white">Milestones</h2>
+          {milestones.length ? (
+            <ol className="relative">
+              {milestones.map((m, i) => {
+                const current = i === nextIndex;
+                const last = i === milestones.length - 1;
+                return (
+                  <li key={m._id || i} className="relative flex gap-4 pb-6 last:pb-0">
+                    {!last && <span className={`absolute left-[13px] top-8 bottom-1 w-0.5 rounded ${m.completed ? 'bg-[#4b4ff0]/60' : 'bg-white/10'}`} aria-hidden="true" />}
+                    <span
+                      className={`relative z-10 flex w-7 h-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        m.completed
+                          ? 'bg-gradient-to-br from-[#1d7bff] to-[#7b2ff7] text-white'
+                          : current
+                            ? 'border-2 border-[#8b8cff] bg-[#07080d] text-[#a5a6ff]'
+                            : 'border border-white/15 bg-[#07080d] text-gray-500'
+                      }`}
+                    >
+                      {m.completed ? (
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.2} aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      ) : (
+                        i + 1
+                      )}
                     </span>
-                  </div>
-                  {milestone.completed ? (
-                    <span className="text-green-400 text-sm">✓ Completed</span>
-                  ) : (
-                    <span className="text-yellow-400 text-sm">⏳ Pending</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    <div className="pt-0.5">
+                      <p className={m.completed ? 'text-gray-400' : current ? 'font-semibold text-white' : 'text-gray-300'}>{m.title}</p>
+                      <p className="mt-0.5 text-xs text-gray-500">{m.completed ? 'Done' : current ? 'In progress now' : 'Coming up'}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           ) : (
-            <p className="text-gray-400">No milestones added yet.</p>
+            <p className="text-sm text-gray-400">We add milestones once planning is complete, so you can follow every stage here.</p>
+          )}
+        </section>
+
+        <aside className="space-y-3">
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+            <Fact label="Start date" value={project.timeline?.start ? formatDate(project.timeline.start) : 'To be scheduled'} />
+            <Fact label="Target date" value={project.timeline?.end ? formatDate(project.timeline.end) : 'To be scheduled'} />
+          </div>
+          <Link
+            href="/dashboard/support?new=1"
+            className="block rounded-2xl border border-white/10 bg-gradient-to-r from-[#1d7bff]/10 via-[#4b4ff0]/10 to-[#7b2ff7]/10 p-4 hover:border-white/20 transition-colors"
+          >
+            <p className="font-semibold text-white">Question about this project?</p>
+            <p className="mt-0.5 text-sm text-gray-400">Send us a support request →</p>
+          </Link>
+        </aside>
+      </div>
+
+      {(agreements.length > 0 || invoices.length > 0) && (
+        <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {agreements.length > 0 && (
+            <section>
+              <h2 className="mb-4 text-lg font-semibold text-white">Agreement</h2>
+              <div className="space-y-3">
+                {agreements.map((a) => (
+                  <AgreementRow key={a._id} agreement={a} />
+                ))}
+              </div>
+            </section>
+          )}
+          {invoices.length > 0 && (
+            <section>
+              <h2 className="mb-4 text-lg font-semibold text-white">Invoices</h2>
+              <div className="space-y-3">
+                {invoices.map((i) => (
+                  <InvoiceRow key={i._id} invoice={i} />
+                ))}
+              </div>
+            </section>
           )}
         </div>
-
-        <div className="mt-8">
-          <Link href="/dashboard" className="text-blue-400 hover:underline">← Back to Dashboard</Link>
-        </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 }
 
 export default function ProjectDetail() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-[50vh]" />}>
       <ProjectContent />
     </Suspense>
   );
