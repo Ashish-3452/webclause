@@ -7,20 +7,31 @@ import { Stagger, StaggerItem } from '../home/Motion';
 
 const safeUrl = (u) => (typeof u === 'string' && /^(https?:\/\/|\/)/.test(u) ? u : '');
 
+// The whole screenshot is shown at its own shape (never cropped); a branded placeholder when there is no image
 function Cover({ project }) {
   const [broken, setBroken] = useState(false);
   const src = safeUrl(project.image);
+  const badge = project.category && (
+    <span className="absolute top-3 left-3 rounded-full bg-white/90 dark:bg-black/60 backdrop-blur px-3 py-1 text-[11px] font-medium text-gray-800 dark:text-gray-200">{project.category}</span>
+  );
   if (!src || broken) {
-    // Branded placeholder when a project has no image or the image link is broken
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7]">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:32px_32px]" />
-        <span className="relative px-6 text-center text-xl font-bold text-white">{project.title}</span>
+      <div className="relative aspect-[16/10] overflow-hidden">
+        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#1d7bff] via-[#4b4ff0] to-[#7b2ff7]">
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:32px_32px]" />
+          <span className="relative px-6 text-center text-xl font-bold text-white">{project.title}</span>
+        </div>
+        {badge}
       </div>
     );
   }
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={project.title} loading="lazy" onError={() => setBroken(true)} className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]" />;
+  return (
+    <div className="relative overflow-hidden border-b border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={project.title} loading="lazy" onError={() => setBroken(true)} className="block w-full h-auto transition-transform duration-700 group-hover:scale-[1.03]" />
+      {badge}
+    </div>
+  );
 }
 
 // Projects managed by the admin in CMS → Portfolio. `exclude` hides projects already featured on the page.
@@ -78,10 +89,7 @@ export default function ProjectGrid({ exclude = [] }) {
                 {...(link ? { href: link, target: '_blank', rel: 'noopener noreferrer' } : {})}
                 className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10 hover:border-indigo-300 dark:hover:border-indigo-400/40"
               >
-                <div className="relative aspect-[16/10] overflow-hidden bg-gray-100 dark:bg-white/5">
-                  <Cover project={p} />
-                  {p.category && <span className="absolute top-3 left-3 rounded-full bg-white/90 dark:bg-black/60 backdrop-blur px-3 py-1 text-[11px] font-medium text-gray-800 dark:text-gray-200">{p.category}</span>}
-                </div>
+                <Cover project={p} />
                 <div className="flex flex-1 flex-col p-6">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{p.title}</h3>
                   {p.description && <p className="mt-2 flex-1 text-[15px] leading-relaxed line-clamp-3">{p.description}</p>}

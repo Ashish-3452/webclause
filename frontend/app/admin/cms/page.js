@@ -161,7 +161,7 @@ function ListEditor({ id, section, initialItems, initialData, onSaved }) {
             </div>
             {section.key === 'projects' && x.image && /^(https?:\/\/|\/)/.test(x.image) && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={x.image} alt="" className="mt-3 h-28 rounded-lg border border-white/10 object-cover object-top" />
+              <img src={x.image} alt="" className="mt-3 h-28 w-auto max-w-full rounded-lg border border-white/10 object-contain" />
             )}
           </li>
         ))}
