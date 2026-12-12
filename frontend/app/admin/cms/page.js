@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api from '../../../utils/api';
 import { btn, input, Field, Toast, Spinner } from '../../../components/agreements/ui';
 import { PageHeader } from '../../../components/admin/kit';
@@ -40,18 +40,51 @@ const SECTIONS = {
     key: 'projects',
     max: 30,
     where: 'Portfolio page grid.',
-    tip: 'Add live websites you built. Screenshots should be at least 1200px wide.',
+    tip: 'Add live websites you built. Upload a screenshot at least 1200px wide (PNG, JPG or WebP, up to 5 MB), or paste an image link.',
     fields: [
       ['title', 'Project name', 'e.g. Sharma Clinic', 80],
       ['category', 'Category', 'e.g. Healthcare (used as a filter)', 40],
       ['description', 'One line about it', 'What it does for the client', 200, true],
       ['link', 'Live link', 'https://…', 300],
-      ['image', 'Screenshot URL', 'https://… or /portfolio/name.jpg', 300],
+      ['image', 'Screenshot', 'Upload, or paste https://… link', 300],
     ],
     blank: { title: '', category: '', description: '', link: '', image: '' },
     title: (x) => x.title,
   },
 };
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const MAX_IMAGE_MB = 5;
+
+// Uploads a screenshot to the server and hands back its public URL
+function ImageUpload({ onUploaded, onError }) {
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (file) => {
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type)) return onError('Only PNG, JPG, GIF or WebP images can be uploaded');
+    if (file.size > MAX_IMAGE_MB * 1048576) return onError(`Images can be up to ${MAX_IMAGE_MB} MB. Try a JPG.`);
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file, file.name || 'screenshot.png');
+      const { data } = await api.post('/cms/images', fd);
+      onUploaded(data.url);
+    } catch (err) {
+      onError(apiError(err, 'Upload failed. Please try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <input ref={ref} type="file" accept={IMAGE_TYPES.join(',')} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+      <button type="button" disabled={busy} onClick={() => ref.current?.click()} className={`${btn.secondary} shrink-0 whitespace-nowrap disabled:opacity-50`}>
+        {busy ? 'Uploading…' : 'Upload'}
+      </button>
+    </>
+  );
+}
 
 function ListEditor({ id, section, initialItems, initialData, onSaved }) {
   const [items, setItems] = useState(initialItems);
@@ -115,6 +148,11 @@ function ListEditor({ id, section, initialItems, initialData, onSaved }) {
                 <Field key={k} label={label} className={long ? 'md:col-span-2' : ''}>
                   {long ? (
                     <textarea rows={2} maxLength={max} value={x[k] || ''} onChange={(e) => setField(i, k, e.target.value)} placeholder={placeholder} className={`${input} resize-y`} />
+                  ) : k === 'image' ? (
+                    <div className="flex gap-2">
+                      <input maxLength={max} value={x[k] || ''} onChange={(e) => setField(i, k, e.target.value)} placeholder={placeholder} className={`${input} min-w-0 flex-1`} />
+                      <ImageUpload onUploaded={(url) => setField(i, k, url)} onError={(message) => setToast({ type: 'error', message })} />
+                    </div>
                   ) : (
                     <input maxLength={max} value={x[k] || ''} onChange={(e) => setField(i, k, e.target.value)} placeholder={placeholder} className={input} />
                   )}
